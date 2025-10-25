@@ -43,6 +43,7 @@ def main():
     steps = [
         ("step1_baseline_catboost.py", 1, "Baseline CatBoost Model"),
         ("step2_enhanced_features_catboost.py", 2, "Enhanced Features CatBoost Model"),
+        ("step3_ensemble.py", 3, "Ensemble Model (3x CatBoost Variants)"),
     ]
     
     results = []
@@ -88,6 +89,20 @@ def main():
         with open('results/step2_enhanced.txt', 'r') as f:
             for line in f:
                 if 'MAE:' in line or 'RMSE:' in line or 'Median' in line or 'Improvement:' in line:
+                    print(f"  {line.strip()}")
+    except FileNotFoundError:
+        pass
+    
+    try:
+        print("\n📊 Step 3: Ensemble Model")
+        with open('results/step3_ensemble.txt', 'r') as f:
+            in_section = False
+            for line in f:
+                if 'Ensemble Performance:' in line:
+                    in_section = True
+                if in_section and ('MAE:' in line or 'RMSE:' in line or 'Median' in line):
+                    print(f"  {line.strip()}")
+                if 'Improvement vs' in line:
                     print(f"  {line.strip()}")
     except FileNotFoundError:
         pass
