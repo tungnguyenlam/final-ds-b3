@@ -9,6 +9,11 @@ map_plots/
 *.pkl
 *.h5
 *.model
+models/
+
+# Results and outputs
+results/*.txt
+results/*.csv
 
 # Python cache
 __pycache__/
