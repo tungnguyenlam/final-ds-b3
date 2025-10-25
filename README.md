@@ -15,6 +15,10 @@ Predicting precise latitude/longitude coordinates for Hanoi real estate listings
 
 ```
 final-ds/
+├── scripts/                           # ✨ Step-by-step pipeline
+│   ├── step1_baseline_catboost.py    # Baseline model (2.25 km MAE)
+│   ├── step2_enhanced_features_catboost.py  # Enhanced (1.79 km MAE)
+│   └── README.md                      # Scripts documentation
 ├── data/                              # Raw and processed datasets (ignored in git)
 │   ├── hanoi_listings_*.csv          # Main dataset with coordinates
 │   ├── arcgis.csv / nominatim.csv    # Geocoding results
@@ -23,13 +27,18 @@ final-ds/
 │   ├── amenity.parquet
 │   ├── highway.parquet
 │   └── ... (7 feature types)
-├── s1_select_features.py             # Initial feature selection
-├── s2_feature_engineer.ipynb         # Feature engineering + CatBoost baseline
+├── results/                           # Pipeline outputs (ignored in git)
+│   ├── step1_baseline.txt
+│   └── step2_enhanced.txt
+├── archive/                           # Old exploratory notebooks
+├── run_pipeline.py                    # ✨ Master pipeline script
+├── s1_select_features.py             # Feature selection
+├── s2_feature_engineer.ipynb         # Feature engineering notebook
 ├── s3_new_features_from_map.ipynb    # OSM proximity features
-├── s4_graph_nn.ipynb                 # Graph Neural Network implementation
-├── improved_baseline.py              # Enhanced features + training pipeline
-├── improve-geolocation-model.plan.md # Detailed improvement plan
-└── IMPROVEMENTS_IMPLEMENTED.md       # Implementation guide
+├── s4_graph_nn.ipynb                 # Graph Neural Network
+├── STATUS.md                          # Current project status
+├── NEXT_STEPS.md                      # Implementation guide
+└── RESULTS.md                         # Detailed results analysis
 ```
 
 ## 🚀 Getting Started
@@ -50,24 +59,26 @@ pip install geopandas shapely pyproj
 pip install haversine tqdm
 ```
 
-### Running the Models
+### Running the Pipeline
 
-**1. Baseline CatBoost Model**
+**Run Complete Pipeline** (Recommended)
 ```bash
-jupyter notebook s2_feature_engineer.ipynb
-# Run all cells for baseline 2.76 km MAE
+conda activate py12
+python run_pipeline.py
+# Runs all steps in sequence, outputs to results/
 ```
 
-**2. Enhanced Model with New Features**
+**Run Individual Steps**
 ```bash
-python improved_baseline.py
-# Includes city center distance, ward encoding, etc.
+conda activate py12
+python scripts/step1_baseline_catboost.py   # Baseline: ~2.25 km MAE
+python scripts/step2_enhanced_features_catboost.py  # Enhanced: ~1.79 km MAE
 ```
 
-**3. Graph Neural Network**
+**Run Notebooks** (for exploration)
 ```bash
-jupyter notebook s4_graph_nn.ipynb
-# GNN with spatial graph and WeightedHaversineLoss
+jupyter notebook s2_feature_engineer.ipynb  # Feature engineering
+jupyter notebook s4_graph_nn.ipynb          # GNN experiments
 ```
 
 ## 📈 Dataset
