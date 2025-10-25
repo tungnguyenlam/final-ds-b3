@@ -11,9 +11,11 @@
 | Step | Model | MAE | RMSE | Improvement |
 |------|-------|-----|------|-------------|
 | **Step 1** | Baseline CatBoost | 2.25 km | 4.64 km | - |
-| **Step 2** | Enhanced Features | **1.79 km** | **3.35 km** | **+20.4%** ✅ |
+| **Step 2** | Enhanced Features | 1.79 km | 3.35 km | +20.4% ✅ |
+| **Step 3** | Ensemble (3x CatBoost) | **1.74 km** | **3.27 km** | **+22.7%** ✅ |
 
-**Target Achieved**: MAE < 2.0 km ✓
+**Target Achieved**: MAE < 2.0 km ✓  
+**Final Performance**: 1.74 km MAE (22.7% improvement from baseline)
 
 ---
 
@@ -28,12 +30,14 @@ python run_pipeline.py
 ### Output
 ```
 ✅ Step 1: Baseline CatBoost Model                  
-✅ Step 2: Enhanced Features CatBoost Model         
+✅ Step 2: Enhanced Features CatBoost Model
+✅ Step 3: Ensemble Model (3x CatBoost Variants)         
 
 Performance Comparison:
   Step 1 (Baseline):  MAE 2.25 km | RMSE 4.64 km
   Step 2 (Enhanced):  MAE 1.79 km | RMSE 3.35 km
-  Improvement: +0.46 km (+20.4%)
+  Step 3 (Ensemble):  MAE 1.74 km | RMSE 3.27 km
+  Total Improvement: +0.51 km (+22.7%)
 ```
 
 ---
@@ -48,11 +52,13 @@ final-ds/
 ├── 📂 scripts/                  # Step-by-step scripts
 │   ├── step1_baseline_catboost.py
 │   ├── step2_enhanced_features_catboost.py
+│   ├── step3_ensemble.py
 │   └── README.md
 │
 ├── 📂 results/                  # Pipeline outputs (gitignored)
 │   ├── step1_baseline.txt
-│   └── step2_enhanced.txt
+│   ├── step2_enhanced.txt
+│   └── step3_ensemble.txt
 │
 ├── 📂 notebooks (root)          # Jupyter notebooks
 │   ├── s2_feature_engineer.ipynb
@@ -88,12 +94,18 @@ final-ds/
 - [x] Ward target encoding
 - [x] **Result**: 2.25 km → 1.79 km MAE (20.4% improvement)
 
+### ✅ Phase 2: Ensemble Model
+- [x] 3 CatBoost variants with different hyperparameters
+- [x] Optimized weight combination (40%/40%/20%)
+- [x] Grid search for best weights
+- [x] **Result**: 1.79 km → 1.74 km MAE (additional 2.6% improvement)
+
 ### ✅ Restructuring
 - [x] Clear step-by-step pipeline scripts
 - [x] Master `run_pipeline.py` orchestrator
 - [x] Archived old exploratory notebooks
 - [x] Results directory for outputs
-- [x] **Validation**: Full pipeline runs in 7 seconds
+- [x] **Validation**: Full pipeline runs in 9 seconds
 
 ---
 
