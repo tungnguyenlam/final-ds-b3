@@ -120,11 +120,17 @@ def add_osm_proximity_features(df, use_true_coords=True):
         highways = pd.read_parquet('features_from_hanoi_map/highway.parquet')
         tourism = pd.read_parquet('features_from_hanoi_map/tourism.parquet')
         
-        # Extract lat/lon from geometry column
+        # Extract lat/lon from geometry column and remove NaN
         for osm_df in [amenities, leisure, highways, tourism]:
             if 'geometry' in osm_df.columns:
                 osm_df['lat'] = osm_df['geometry'].apply(lambda x: x.y if hasattr(x, 'y') else None)
                 osm_df['lon'] = osm_df['geometry'].apply(lambda x: x.x if hasattr(x, 'x') else None)
+        
+        # Remove rows with NaN coordinates
+        amenities = amenities.dropna(subset=['lat', 'lon'])
+        leisure = leisure.dropna(subset=['lat', 'lon'])
+        highways = highways.dropna(subset=['lat', 'lon'])
+        tourism = tourism.dropna(subset=['lat', 'lon'])
         
         print(f"    ✓ Loaded OSM data: {len(amenities)} amenities, {len(leisure)} leisure, {len(highways)} highways, {len(tourism)} tourism")
     except Exception as e:
