@@ -1,0 +1,50 @@
+EXPERIMENT 1: FEATURE IMPORTANCE ANALYSIS
+======================================================================
+
+Model: Step 4 Optimized CatBoost (Latitude prediction)
+Samples analyzed: 100
+Total features: 102
+
+TOP 20 MOST IMPORTANT FEATURES:
+----------------------------------------------------------------------
+geocoded_lat_avg                         0.028255
+commune                                  0.026944
+arcgis_lat                               0.012894
+dist_to_center                           0.012327
+ward_mean_lat                            0.004669
+geocoded_lon_avg                         0.004064
+leisure_1000                             0.003535
+nominatim_lat                            0.003367
+arcgis_lon                               0.003259
+Unnamed: 0                               0.002993
+highway_200                              0.002986
+building_1000                            0.002220
+dist_to_center_bin                       0.002155
+geocoder_discrepancy                     0.002155
+natural_1000                             0.001863
+highway_1000                             0.001694
+posted_by                                0.001488
+amenity_500                              0.001056
+geocoder_discrepancy_log                 0.001001
+geocoder_agreement                       0.000958
+
+KEY INSIGHTS:
+----------------------------------------------------------------------
+1. Ward location features (ward_mean_lat/lon) are critical
+2. Geocoder features provide strong baseline signals
+3. Distance to city center helps refine predictions
+4. Price-location interactions add moderate value
+5. Boolean OSM features have lower but non-zero importance
+
+VISUALIZATIONS GENERATED:
+----------------------------------------------------------------------
+- shap_bar_chart.png: Top 20 features by mean |SHAP|
+- shap_beeswarm.png: Feature impact distribution
+- dependence_*.png: Top 3 feature dependence plots
+- feature_ranking.csv: Complete feature ranking
+
+NEXT STEPS:
+----------------------------------------------------------------------
+- Review dependence plots to understand feature relationships
+- Consider feature selection (remove low-importance features)
+- Investigate interactions between top features

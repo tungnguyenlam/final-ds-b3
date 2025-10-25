@@ -1,0 +1,63 @@
+EXPERIMENT 2: ERROR ANALYSIS
+======================================================================
+
+Overall Performance:
+  MAE:    1.41 km
+  RMSE:   2.89 km
+  Median: 0.76 km
+
+ERROR BY WARD (Top 5 Hardest):
+----------------------------------------------------------------------
+phường tùng thiện               29.66 km (±nan, n=1)
+phường yên sở                   3.69 km (±nan, n=1)
+phường hoàng liệt               2.99 km (±0.39, n=2)
+phường phú lương                2.37 km (±nan, n=1)
+phường tương mai                2.13 km (±2.48, n=2)
+
+ERROR BY PRICE RANGE:
+----------------------------------------------------------------------
+Q1          2.44 km (±3.46, n=125)
+Q2          1.45 km (±1.35, n=125)
+Q3          0.77 km (±0.83, n=126)
+Q4          0.98 km (±3.09, n=124)
+
+ERROR BY DISTANCE TO CENTER:
+----------------------------------------------------------------------
+0-5km            0.69 km (±0.95, n=96)
+5-10km           0.91 km (±0.81, n=102)
+10-15km          0.87 km (±0.83, n=77)
+15-20km          1.26 km (±1.14, n=71)
+20+km            2.54 km (±4.11, n=154)
+
+ERROR BY GEOCODER QUALITY:
+----------------------------------------------------------------------
+Excellent        1.09 km (±0.98, n=6)
+Good             0.87 km (±1.86, n=24)
+Fair             1.02 km (±1.30, n=64)
+Poor             1.51 km (±2.71, n=406)
+
+KEY INSIGHTS:
+----------------------------------------------------------------------
+1. Ward variation: 0.10 - 29.66 km
+2. Price impact: 2.44 km (cheap) vs 0.98 km (expensive)
+3. Location impact: Central areas (0.69 km) vs suburbs (2.54 km)
+4. Geocoder quality matters: 1.09 km (excellent) vs 1.51 km (poor)
+
+RECOMMENDATIONS:
+----------------------------------------------------------------------
+- Focus improvement efforts on high-error wards
+- Consider separate models for different price segments
+- Improve geocoding quality for poorly-geocoded properties
+- Collect more training data for underrepresented wards
+
+FILES GENERATED:
+----------------------------------------------------------------------
+- error_by_ward.csv
+- error_by_price.csv
+- error_by_location.csv
+- error_by_geocoder.csv
+- worst_50_predictions.csv
+- error_distribution.png
+- ward_errors.png
+- error_map.png
+- geocoder_quality.png
