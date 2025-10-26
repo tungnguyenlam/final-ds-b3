@@ -18,7 +18,12 @@ tags_chosen = [
     "natural", 
     "building", 
     "tourism", 
-    "historic"
+    "historic",
+    "public_transport",
+    "shop",
+    "healthcare",
+    "education",
+    "parking",
 ]
 
 # caugiay_x_range = 105.75, 105.80
