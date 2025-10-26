@@ -12,9 +12,7 @@ from haversine import haversine, Unit
 import warnings
 warnings.filterwarnings('ignore')
 
-print("="*70)
 print("STEP 1: BASELINE CATBOOST MODEL")
-print("="*70)
 
 # Load data
 print("\n[1/4] Loading data...")
@@ -66,13 +64,13 @@ print("\n[4/4] Training CatBoost...")
 print("-"*70)
 
 catboost_model = CatBoostRegressor(
-    iterations=200,
+    iterations=500,
     learning_rate=0.1,
     depth=6,
     loss_function='RMSE',
-    random_seed=42,
+    # random_seed=42,
     verbose=50,
-    early_stopping_rounds=20,
+    # early_stopping_rounds=20,
     task_type='CPU',
     thread_count=4,
     cat_features=categorical_cols
