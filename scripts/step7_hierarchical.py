@@ -321,7 +321,9 @@ predictions_train = []
 ward_specific_count_train = 0
 global_fallback_count_train = 0
 
-# Predict wards for training set
+# Predict wards for training set  
+# Use the same ward features (exclude ward column) as used for test set
+X_train_ward_features = X_train.drop(columns=['ward']) if 'ward' in X_train.columns else X_train
 ward_pred_train = ward_classifier.predict(X_train_ward_features)
 ward_prob_train = ward_classifier.predict_proba(X_train_ward_features)
 ward_confidence_train = np.max(ward_prob_train, axis=1)
