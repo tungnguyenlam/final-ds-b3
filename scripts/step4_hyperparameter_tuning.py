@@ -251,19 +251,35 @@ model_lon = CatBoostRegressor(**final_params)
 model_lat.fit(X_train, y_train['latitude'])
 model_lon.fit(X_train, y_train['longitude'])
 
-# Predict
-pred_lat = model_lat.predict(X_test)
-pred_lon = model_lon.predict(X_test)
-predictions = np.column_stack([pred_lat, pred_lon])
+# Predict on TEST set
+pred_lat_test = model_lat.predict(X_test)
+pred_lon_test = model_lon.predict(X_test)
+predictions_test = np.column_stack([pred_lat_test, pred_lon_test])
 
-# Calculate metrics
-distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
-             for true, pred in zip(y_test.to_numpy(), predictions)]
-mae = np.mean(distances)
-rmse = np.sqrt(np.mean(np.square(distances)))
-median_error = np.median(distances)
+# Calculate TEST metrics
+distances_test = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                  for true, pred in zip(y_test.to_numpy(), predictions_test)]
+mae_test = np.mean(distances_test)
+rmse_test = np.sqrt(np.mean(np.square(distances_test)))
+median_error_test = np.median(distances_test)
+
+# Predict on TRAIN set (to check overfitting)
+pred_lat_train = model_lat.predict(X_train)
+pred_lon_train = model_lon.predict(X_train)
+predictions_train = np.column_stack([pred_lat_train, pred_lon_train])
+
+# Calculate TRAIN metrics
+distances_train = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                   for true, pred in zip(y_train.to_numpy(), predictions_train)]
+mae_train = np.mean(distances_train)
+rmse_train = np.sqrt(np.mean(np.square(distances_train)))
+median_error_train = np.median(distances_train)
+
+# Calculate train-test gap
+train_test_gap = ((mae_train - mae_test) / mae_test) * 100
 
 print(f"  ✓ Final model trained")
+print(f"  → Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
 
 # ============================================================================
 # SAVE RESULTS
@@ -292,17 +308,27 @@ for key, value in study.best_params.items():
     results_text += f"{key:25s}: {value}\n"
 
 results_text += f"""
-PERFORMANCE METRICS:
+PERFORMANCE METRICS (TRAIN):
 {'-'*70}
-MAE (Mean Absolute Error):    {mae:.2f} km
-RMSE (Root Mean Squared):     {rmse:.2f} km
-Median Error:                 {median_error:.2f} km
+MAE (Mean Absolute Error):    {mae_train:.2f} km
+RMSE (Root Mean Squared):     {rmse_train:.2f} km
+Median Error:                 {median_error_train:.2f} km
+
+PERFORMANCE METRICS (TEST):
+{'-'*70}
+MAE (Mean Absolute Error):    {mae_test:.2f} km
+RMSE (Root Mean Squared):     {rmse_test:.2f} km
+Median Error:                 {median_error_test:.2f} km
+
+OVERFITTING CHECK:
+{'-'*70}
+Train-Test Gap:               {train_test_gap:+.1f}%
 
 COMPARISON TO STEP 3:
 {'-'*70}
 Step 3 (Ensemble):            {baseline_mae:.2f} km
-Step 4 (Optimized):           {mae:.2f} km
-Improvement:                  {baseline_mae - mae:+.2f} km ({((baseline_mae - mae) / baseline_mae * 100):+.1f}%)
+Step 4 (Optimized):           {mae_test:.2f} km
+Improvement:                  {baseline_mae - mae_test:+.2f} km ({((baseline_mae - mae_test) / baseline_mae * 100):+.1f}%)
 
 Runtime: {elapsed_time:.1f}s
 """

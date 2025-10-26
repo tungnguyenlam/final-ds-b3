@@ -385,19 +385,35 @@ final_model_lon = CatBoostRegressor(**params)
 final_model_lat.fit(X_train_final, y_train_final['latitude'])
 final_model_lon.fit(X_train_final, y_train_final['longitude'])
 
-# Final predictions
-final_pred_lat = final_model_lat.predict(X_test_final)
-final_pred_lon = final_model_lon.predict(X_test_final)
-final_predictions = np.column_stack([final_pred_lat, final_pred_lon])
+# Final predictions on TEST set
+final_pred_lat_test = final_model_lat.predict(X_test_final)
+final_pred_lon_test = final_model_lon.predict(X_test_final)
+final_predictions_test = np.column_stack([final_pred_lat_test, final_pred_lon_test])
 
-# Calculate final metrics
-distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
-             for true, pred in zip(y_test_final.to_numpy(), final_predictions)]
-final_mae = np.mean(distances)
-final_rmse = np.sqrt(np.mean(np.square(distances)))
-final_median = np.median(distances)
+# Calculate TEST metrics
+distances_test = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                  for true, pred in zip(y_test_final.to_numpy(), final_predictions_test)]
+final_mae_test = np.mean(distances_test)
+final_rmse_test = np.sqrt(np.mean(np.square(distances_test)))
+final_median_test = np.median(distances_test)
+
+# Final predictions on TRAIN set (to check overfitting)
+final_pred_lat_train = final_model_lat.predict(X_train_final)
+final_pred_lon_train = final_model_lon.predict(X_train_final)
+final_predictions_train = np.column_stack([final_pred_lat_train, final_pred_lon_train])
+
+# Calculate TRAIN metrics
+distances_train = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                   for true, pred in zip(y_train_final.to_numpy(), final_predictions_train)]
+final_mae_train = np.mean(distances_train)
+final_rmse_train = np.sqrt(np.mean(np.square(distances_train)))
+final_median_train = np.median(distances_train)
+
+# Calculate train-test gap
+train_test_gap = ((final_mae_train - final_mae_test) / final_mae_test) * 100
 
 print(f"  ✓ Final model trained")
+print(f"  → Train MAE: {final_mae_train:.2f} km | Test MAE: {final_mae_test:.2f} km")
 
 # ============================================================================
 # SAVE RESULTS
@@ -431,20 +447,30 @@ for hist in pseudo_labeled_history:
 """
 
 results_text += f"""
-FINAL PERFORMANCE METRICS:
+FINAL PERFORMANCE METRICS (TRAIN):
 {'-'*70}
-MAE (Mean Absolute Error):    {final_mae:.2f} km
-RMSE (Root Mean Squared):     {final_rmse:.2f} km
-Median Error:                 {final_median:.2f} km
+MAE (Mean Absolute Error):    {final_mae_train:.2f} km
+RMSE (Root Mean Squared):     {final_rmse_train:.2f} km
+Median Error:                 {final_median_train:.2f} km
+
+FINAL PERFORMANCE METRICS (TEST):
+{'-'*70}
+MAE (Mean Absolute Error):    {final_mae_test:.2f} km
+RMSE (Root Mean Squared):     {final_rmse_test:.2f} km
+Median Error:                 {final_median_test:.2f} km
+
+OVERFITTING CHECK:
+{'-'*70}
+Train-Test Gap:               {train_test_gap:+.1f}%
 
 COMPARISON:
 {'-'*70}
 Step 4 (Optimized):           {step4_mae:.2f} km
 Round 1 (Initial):            {initial_mae:.2f} km
-Step 8 (Pseudo-Labeled):      {final_mae:.2f} km
+Step 8 (Pseudo-Labeled):      {final_mae_test:.2f} km
 
-Improvement from Step 4:      {step4_mae - final_mae:+.2f} km ({((step4_mae - final_mae) / step4_mae * 100):+.1f}%)
-Improvement from Round 1:     {initial_mae - final_mae:+.2f} km ({((initial_mae - final_mae) / initial_mae * 100):+.1f}%)
+Improvement from Step 4:      {step4_mae - final_mae_test:+.2f} km ({((step4_mae - final_mae_test) / step4_mae * 100):+.1f}%)
+Improvement from Round 1:     {initial_mae - final_mae_test:+.2f} km ({((initial_mae - final_mae_test) / initial_mae * 100):+.1f}%)
 
 Data Augmentation:
   Original training: {len(df_train_initial):,}

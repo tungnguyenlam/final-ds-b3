@@ -278,11 +278,11 @@ print(f"  ✓ Global fallback model trained")
 # HIERARCHICAL PREDICTION
 # ============================================================================
 
-print("\n[7/8] Making hierarchical predictions...")
+print("\n[7/8] Making hierarchical predictions on TEST set...")
 
-predictions = []
-ward_specific_count = 0
-global_fallback_count = 0
+predictions_test = []
+ward_specific_count_test = 0
+global_fallback_count_test = 0
 
 for idx in range(len(X_test)):
     predicted_ward = ward_pred_names[idx]
@@ -293,27 +293,81 @@ for idx in range(len(X_test)):
         model_lat, model_lon = ward_models[predicted_ward]
         pred_lat = model_lat.predict(X_test.iloc[idx:idx+1])[0]
         pred_lon = model_lon.predict(X_test.iloc[idx:idx+1])[0]
-        ward_specific_count += 1
+        ward_specific_count_test += 1
     else:
         # Use global fallback
         pred_lat = global_model_lat.predict(X_test.iloc[idx:idx+1])[0]
         pred_lon = global_model_lon.predict(X_test.iloc[idx:idx+1])[0]
-        global_fallback_count += 1
+        global_fallback_count_test += 1
     
-    predictions.append([pred_lat, pred_lon])
+    predictions_test.append([pred_lat, pred_lon])
 
-predictions = np.array(predictions)
+predictions_test = np.array(predictions_test)
 
-print(f"  ✓ Predictions complete")
-print(f"  → Ward-specific: {ward_specific_count} ({ward_specific_count/len(X_test):.1%})")
-print(f"  → Global fallback: {global_fallback_count} ({global_fallback_count/len(X_test):.1%})")
+print(f"  ✓ TEST predictions complete")
+print(f"  → Ward-specific: {ward_specific_count_test} ({ward_specific_count_test/len(X_test):.1%})")
+print(f"  → Global fallback: {global_fallback_count_test} ({global_fallback_count_test/len(X_test):.1%})")
 
-# Calculate metrics
-distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
-             for true, pred in zip(y_test.to_numpy(), predictions)]
-mae = np.mean(distances)
-rmse = np.sqrt(np.mean(np.square(distances)))
-median_error = np.median(distances)
+# Calculate TEST metrics
+distances_test = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                  for true, pred in zip(y_test.to_numpy(), predictions_test)]
+mae_test = np.mean(distances_test)
+rmse_test = np.sqrt(np.mean(np.square(distances_test)))
+median_error_test = np.median(distances_test)
+
+# Make hierarchical predictions on TRAIN set (to check overfitting)
+print("\n  Making hierarchical predictions on TRAIN set...")
+predictions_train = []
+ward_specific_count_train = 0
+global_fallback_count_train = 0
+
+# Predict wards for training set
+ward_pred_train = ward_classifier.predict(X_train_ward_features)
+ward_prob_train = ward_classifier.predict_proba(X_train_ward_features)
+ward_confidence_train = np.max(ward_prob_train, axis=1)
+
+# Convert predictions back to ward names with unknown handling
+ward_pred_names_train = []
+for pred_idx in ward_pred_train:
+    if pred_idx == unknown_ward_idx:
+        ward_pred_names_train.append('unknown')
+    elif pred_idx in ward_encoder.classes_:
+        ward_pred_names_train.append(ward_encoder.inverse_transform([pred_idx])[0])
+    else:
+        ward_pred_names_train.append('unknown')
+
+for idx in range(len(X_train)):
+    predicted_ward = ward_pred_names_train[idx]
+    confidence = ward_confidence_train[idx]
+    
+    # Use ward-specific model if confidence is high and model exists
+    if confidence > 0.7 and predicted_ward in ward_models:
+        model_lat, model_lon = ward_models[predicted_ward]
+        pred_lat = model_lat.predict(X_train.iloc[idx:idx+1])[0]
+        pred_lon = model_lon.predict(X_train.iloc[idx:idx+1])[0]
+        ward_specific_count_train += 1
+    else:
+        # Use global fallback
+        pred_lat = global_model_lat.predict(X_train.iloc[idx:idx+1])[0]
+        pred_lon = global_model_lon.predict(X_train.iloc[idx:idx+1])[0]
+        global_fallback_count_train += 1
+    
+    predictions_train.append([pred_lat, pred_lon])
+
+predictions_train = np.array(predictions_train)
+
+# Calculate TRAIN metrics
+distances_train = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                   for true, pred in zip(y_train.to_numpy(), predictions_train)]
+mae_train = np.mean(distances_train)
+rmse_train = np.sqrt(np.mean(np.square(distances_train)))
+median_error_train = np.median(distances_train)
+
+# Calculate train-test gap
+train_test_gap = ((mae_train - mae_test) / mae_test) * 100
+
+print(f"  ✓ TRAIN predictions complete")
+print(f"  → Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
 
 # Also calculate global-only for comparison
 global_only_preds = np.column_stack([
@@ -360,26 +414,36 @@ Prediction Strategy:
   - If ward confidence > 0.7 AND ward model exists → Use ward-specific
   - Otherwise → Use global fallback
 
-PERFORMANCE METRICS:
+PERFORMANCE METRICS (TRAIN):
 {'-'*70}
-MAE (Mean Absolute Error):    {mae:.2f} km
-RMSE (Root Mean Squared):     {rmse:.2f} km
-Median Error:                 {median_error:.2f} km
+MAE (Mean Absolute Error):    {mae_train:.2f} km
+RMSE (Root Mean Squared):     {rmse_train:.2f} km
+Median Error:                 {median_error_train:.2f} km
+
+PERFORMANCE METRICS (TEST):
+{'-'*70}
+MAE (Mean Absolute Error):    {mae_test:.2f} km
+RMSE (Root Mean Squared):     {rmse_test:.2f} km
+Median Error:                 {median_error_test:.2f} km
+
+OVERFITTING CHECK:
+{'-'*70}
+Train-Test Gap:               {train_test_gap:+.1f}%
 
 TEST SET BREAKDOWN:
 {'-'*70}
-Ward-specific predictions:    {ward_specific_count} ({ward_specific_count/len(X_test):.1%})
-Global fallback predictions:  {global_fallback_count} ({global_fallback_count/len(X_test):.1%})
+Ward-specific predictions:    {ward_specific_count_test} ({ward_specific_count_test/len(X_test):.1%})
+Global fallback predictions:  {global_fallback_count_test} ({global_fallback_count_test/len(X_test):.1%})
 
 COMPARISON:
 {'-'*70}
 Step 3 (Ensemble):            {step3_mae:.2f} km
 Step 4 (Optimized):           {step4_mae:.2f} km
-Step 7 (Hierarchical):        {mae:.2f} km
+Step 7 (Hierarchical):        {mae_test:.2f} km
 Global-only (baseline):       {global_mae:.2f} km
 
-Improvement from Step 4:      {step4_mae - mae:+.2f} km ({((step4_mae - mae) / step4_mae * 100):+.1f}%)
-Hierarchical vs Global-only:  {global_mae - mae:+.2f} km ({((global_mae - mae) / global_mae * 100):+.1f}%)
+Improvement from Step 4:      {step4_mae - mae_test:+.2f} km ({((step4_mae - mae_test) / step4_mae * 100):+.1f}%)
+Hierarchical vs Global-only:  {global_mae - mae_test:+.2f} km ({((global_mae - mae_test) / global_mae * 100):+.1f}%)
 
 Runtime: {elapsed_time:.1f}s
 """

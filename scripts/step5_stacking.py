@@ -255,17 +255,31 @@ test_meta_features = test_preds.reshape(len(X_test), -1)
 meta_model = MultiOutputRegressor(Ridge(alpha=1.0))
 meta_model.fit(oof_meta_features, y_train)
 
-# Meta-model predictions
-meta_predictions = meta_model.predict(test_meta_features)
+# Meta-model predictions on TEST set
+meta_predictions_test = meta_model.predict(test_meta_features)
 
-# Calculate metrics
-distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
-             for true, pred in zip(y_test.to_numpy(), meta_predictions)]
-mae = np.mean(distances)
-rmse = np.sqrt(np.mean(np.square(distances)))
-median_error = np.median(distances)
+# Calculate TEST metrics
+distances_test = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                  for true, pred in zip(y_test.to_numpy(), meta_predictions_test)]
+mae_test = np.mean(distances_test)
+rmse_test = np.sqrt(np.mean(np.square(distances_test)))
+median_error_test = np.median(distances_test)
+
+# Meta-model predictions on TRAIN set (using OOF predictions)
+meta_predictions_train = meta_model.predict(oof_meta_features)
+
+# Calculate TRAIN metrics
+distances_train = [haversine(true, pred, unit=Unit.KILOMETERS) 
+                   for true, pred in zip(y_train.to_numpy(), meta_predictions_train)]
+mae_train = np.mean(distances_train)
+rmse_train = np.sqrt(np.mean(np.square(distances_train)))
+median_error_train = np.median(distances_train)
+
+# Calculate train-test gap
+train_test_gap = ((mae_train - mae_test) / mae_test) * 100
 
 print(f"  ✓ Meta-learner trained")
+print(f"  → Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
 
 # Also calculate simple average for comparison
 simple_avg_preds = test_preds.mean(axis=2)  # Shape: (n_samples, 2)
@@ -303,21 +317,31 @@ Base Models: 3 CatBoost variants with optimized hyperparameters
 Training Strategy: 5-fold cross-validation for out-of-fold predictions
 Meta-Learner: Ridge Regression (alpha=1.0)
 
-PERFORMANCE METRICS:
+PERFORMANCE METRICS (TRAIN):
 {'-'*70}
-MAE (Mean Absolute Error):    {mae:.2f} km
-RMSE (Root Mean Squared):     {rmse:.2f} km
-Median Error:                 {median_error:.2f} km
+MAE (Mean Absolute Error):    {mae_train:.2f} km
+RMSE (Root Mean Squared):     {rmse_train:.2f} km
+Median Error:                 {median_error_train:.2f} km
+
+PERFORMANCE METRICS (TEST):
+{'-'*70}
+MAE (Mean Absolute Error):    {mae_test:.2f} km
+RMSE (Root Mean Squared):     {rmse_test:.2f} km
+Median Error:                 {median_error_test:.2f} km
+
+OVERFITTING CHECK:
+{'-'*70}
+Train-Test Gap:               {train_test_gap:+.1f}%
 
 COMPARISON:
 {'-'*70}
 Step 3 (Ensemble):            {step3_mae:.2f} km
 Step 4 (Optimized):           {step4_mae:.2f} km
-Step 5 (Stacking):            {mae:.2f} km
+Step 5 (Stacking):            {mae_test:.2f} km
 Simple Average (baseline):    {simple_mae:.2f} km
 
-Improvement from Step 4:      {step4_mae - mae:+.2f} km ({((step4_mae - mae) / step4_mae * 100):+.1f}%)
-Total Improvement from Step 3: {step3_mae - mae:+.2f} km ({((step3_mae - mae) / step3_mae * 100):+.1f}%)
+Improvement from Step 4:      {step4_mae - mae_test:+.2f} km ({((step4_mae - mae_test) / step4_mae * 100):+.1f}%)
+Total Improvement from Step 3: {step3_mae - mae_test:+.2f} km ({((step3_mae - mae_test) / step3_mae * 100):+.1f}%)
 
 Runtime: {elapsed_time:.1f}s
 """
