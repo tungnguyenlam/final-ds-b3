@@ -23,86 +23,19 @@ start_time = time.time()
 # Create results directory
 Path("results").mkdir(exist_ok=True)
 
-# Hanoi city center
-CITY_CENTER_LAT = 21.0280
-CITY_CENTER_LON = 105.8522
-
-# ============================================================================
-# FEATURE ENGINEERING FUNCTIONS
-# ============================================================================
-
-def add_city_center_distance(df, use_true_coords=True):
-    """City center distance features"""
-    if use_true_coords and 'latitude' in df.columns:
-        coords = df[['latitude', 'longitude']].values
-        df['dist_to_center'] = [
-            haversine((CITY_CENTER_LAT, CITY_CENTER_LON), (lat, lon), unit=Unit.KILOMETERS)
-            if not (pd.isna(lat) or pd.isna(lon)) else np.nan
-            for lat, lon in coords
-        ]
-    else:
-        df['geocoded_lat'] = (df['arcgis_lat'] + df['nominatim_lat']) / 2
-        df['geocoded_lon'] = (df['arcgis_lon'] + df['nominatim_lon']) / 2
-        coords = df[['geocoded_lat', 'geocoded_lon']].values
-        df['dist_to_center'] = [
-            haversine((CITY_CENTER_LAT, CITY_CENTER_LON), (lat, lon), unit=Unit.KILOMETERS)
-            for lat, lon in coords
-        ]
-    
-    df['dist_to_center_bin'] = pd.cut(
-        df['dist_to_center'], 
-        bins=[0, 5, 10, 15, 20, 100],
-        labels=['0-5km', '5-10km', '10-15km', '15-20km', '20+km']
-    )
-    return df
-
-def add_geocoder_features(df):
-    """Geocoder ensemble features"""
-    df['geocoded_lat_avg'] = (df['arcgis_lat'] + df['nominatim_lat']) / 2
-    df['geocoded_lon_avg'] = (df['arcgis_lon'] + df['nominatim_lon']) / 2
-    
-    if 'geocoder_discrepancy' not in df.columns:
-        df['geocoder_discrepancy'] = [
-            haversine((row.arcgis_lat, row.arcgis_lon),
-                     (row.nominatim_lat, row.nominatim_lon),
-                     unit=Unit.KILOMETERS)
-            for row in df.itertuples(index=False)
-        ]
-    
-    df['geocoder_agreement'] = 1.0 / (1.0 + df['geocoder_discrepancy'])
-    return df
-
-def add_price_location_interactions(df):
-    """Price-location interaction features"""
-    df['total_value_indicator'] = df['price_per_m2'] * df['area']
-    df['log_area'] = np.log1p(df['area'])
-    df['log_price_per_m2'] = np.log1p(df['price_per_m2'])
-    df['price_percentile'] = df['price_per_m2'].rank(pct=True)
-    return df
-
 # ============================================================================
 # LOAD AND PREPARE DATA
 # ============================================================================
 
-print("[1/8] Loading data...")
+print("[1/7] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
 print(f"  ✓ Loaded {len(has_coordinate_df):,} samples")
 
 # Create split
-print("\n[2/8] Creating train/test split...")
+print("\n[2/7] Creating train/test split...")
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
 print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
-
-# Add enhanced features (WITHOUT ward target encoding - we'll predict ward first)
-print("\n[3/8] Adding enhanced features...")
-df_train = add_city_center_distance(df_train, use_true_coords=True)
-df_test = add_city_center_distance(df_test, use_true_coords=True)
-df_train = add_geocoder_features(df_train)
-df_test = add_geocoder_features(df_test)
-df_train = add_price_location_interactions(df_train)
-df_test = add_price_location_interactions(df_test)
-print(f"  ✓ Features added")
 
 # Check number of unique wards
 n_wards = df_train['ward'].nunique()
@@ -147,7 +80,7 @@ print(f"  ✓ Preprocessed {len(features)} features")
 # STAGE 1: WARD CLASSIFICATION
 # ============================================================================
 
-print("\n[4/8] Stage 1: Training ward classifier...")
+print("\n[3/7] Stage 1: Training ward classifier...")
 
 # Load best params from Step 4
 with open('results/step4_best_params.json', 'r') as f:
@@ -211,7 +144,7 @@ print(f"  → High confidence (>0.7): {high_conf_ratio:.1%}")
 # STAGE 2: WARD-SPECIFIC REGRESSORS
 # ============================================================================
 
-print("\n[5/8] Stage 2: Training ward-specific regressors...")
+print("\n[4/7] Stage 2: Training ward-specific regressors...")
 
 # Get wards with enough samples (min 20 for training)
 ward_counts = df_train.groupby('ward').size()
@@ -255,7 +188,7 @@ print(f"  ✓ {len(ward_models)} ward-specific models trained")
 # TRAIN GLOBAL FALLBACK MODEL
 # ============================================================================
 
-print("\n[6/8] Training global fallback model...")
+print("\n[5/7] Training global fallback model...")
 
 global_params = {
     **best_params,
@@ -278,7 +211,7 @@ print(f"  ✓ Global fallback model trained")
 # HIERARCHICAL PREDICTION
 # ============================================================================
 
-print("\n[7/8] Making hierarchical predictions on TEST set...")
+print("\n[6/7] Making hierarchical predictions on TEST set...")
 
 predictions_test = []
 ward_specific_count_test = 0
@@ -384,7 +317,7 @@ global_mae = np.mean(global_distances)
 # SAVE RESULTS
 # ============================================================================
 
-print("\n[8/8] Saving results...")
+print("\n[7/7] Saving results...")
 
 elapsed_time = time.time() - start_time
 

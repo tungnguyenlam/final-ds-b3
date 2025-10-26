@@ -28,108 +28,16 @@ print("EXPERIMENT 1: FEATURE IMPORTANCE ANALYSIS")
 print("="*70 + "\n")
 
 # ============================================================================
-# FEATURE ENGINEERING FUNCTIONS (from Step 4)
-# ============================================================================
-
-CITY_CENTER_LAT = 21.0280
-CITY_CENTER_LON = 105.8522
-
-def add_city_center_distance(df, use_true_coords=True):
-    if use_true_coords and 'latitude' in df.columns:
-        coords = df[['latitude', 'longitude']].values
-        df['dist_to_center'] = [
-            haversine((CITY_CENTER_LAT, CITY_CENTER_LON), (lat, lon), unit=Unit.KILOMETERS)
-            if not (pd.isna(lat) or pd.isna(lon)) else np.nan
-            for lat, lon in coords
-        ]
-    else:
-        df['geocoded_lat'] = (df['arcgis_lat'] + df['nominatim_lat']) / 2
-        df['geocoded_lon'] = (df['arcgis_lon'] + df['nominatim_lon']) / 2
-        coords = df[['geocoded_lat', 'geocoded_lon']].values
-        df['dist_to_center'] = [
-            haversine((CITY_CENTER_LAT, CITY_CENTER_LON), (lat, lon), unit=Unit.KILOMETERS)
-            for lat, lon in coords
-        ]
-    
-    df['dist_to_center_bin'] = pd.cut(
-        df['dist_to_center'], 
-        bins=[0, 5, 10, 15, 20, 100],
-        labels=['0-5km', '5-10km', '10-15km', '15-20km', '20+km']
-    )
-    return df
-
-def add_geocoder_features(df):
-    df['geocoded_lat_avg'] = (df['arcgis_lat'] + df['nominatim_lat']) / 2
-    df['geocoded_lon_avg'] = (df['arcgis_lon'] + df['nominatim_lon']) / 2
-    
-    if 'geocoder_discrepancy' not in df.columns:
-        df['geocoder_discrepancy'] = [
-            haversine((row.arcgis_lat, row.arcgis_lon),
-                     (row.nominatim_lat, row.nominatim_lon),
-                     unit=Unit.KILOMETERS)
-            for row in df.itertuples(index=False)
-        ]
-    
-    df['geocoder_agreement'] = 1.0 / (1.0 + df['geocoder_discrepancy'])
-    return df
-
-def add_price_location_interactions(df):
-    df['total_value_indicator'] = df['price_per_m2'] * df['area']
-    df['log_area'] = np.log1p(df['area'])
-    df['log_price_per_m2'] = np.log1p(df['price_per_m2'])
-    df['price_percentile'] = df['price_per_m2'].rank(pct=True)
-    return df
-
-def add_ward_target_encoding(train_df, test_df):
-    """Ward encoding with NON-TARGET features only (fix for data leakage)"""
-    # Use NON-TARGET features: price, area, amenity counts
-    ward_stats = train_df.groupby('ward').agg({
-        'price_per_m2': ['mean', 'std'],
-        'area': ['mean', 'std'],
-        'amenity_500': ['sum']  # Total amenities in this ward
-    })
-    ward_stats.columns = ['ward_mean_price', 'ward_std_price',
-                          'ward_mean_area', 'ward_std_area', 
-                          'ward_amenity_count']
-    ward_stats.reset_index(inplace=True)
-    
-    # Add sample count
-    ward_counts = train_df.groupby('ward').size().reset_index(name='ward_sample_count')
-    ward_stats = ward_stats.merge(ward_counts, on='ward', how='left')
-    
-    train_df = train_df.merge(ward_stats, on='ward', how='left')
-    test_df = test_df.merge(ward_stats, on='ward', how='left')
-    
-    # Fill missing with global stats
-    for df in [train_df, test_df]:
-        df['ward_mean_price'].fillna(train_df['price_per_m2'].mean(), inplace=True)
-        df['ward_std_price'].fillna(train_df['price_per_m2'].std(), inplace=True)
-        df['ward_mean_area'].fillna(train_df['area'].mean(), inplace=True)
-        df['ward_std_area'].fillna(train_df['area'].std(), inplace=True)
-        df['ward_amenity_count'].fillna(0, inplace=True)
-        df['ward_sample_count'].fillna(1, inplace=True)
-    
-    return train_df, test_df
-
-# ============================================================================
 # LOAD AND PREPARE DATA
 # ============================================================================
 
-print("[1/6] Loading data...")
+print("[1/5] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
 print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
 
-# Add features
-print("\n[2/6] Engineering features...")
-df_train = add_city_center_distance(df_train, use_true_coords=True)
-df_test = add_city_center_distance(df_test, use_true_coords=True)
-df_train = add_geocoder_features(df_train)
-df_test = add_geocoder_features(df_test)
-df_train = add_price_location_interactions(df_train)
-df_test = add_price_location_interactions(df_test)
-df_train, df_test = add_ward_target_encoding(df_train, df_test)
+print("\n[2/5] Preparing features...")
 
 targets = ['latitude', 'longitude']
 features = [col for col in df_train.columns if col not in targets]
@@ -164,7 +72,7 @@ print(f"  ✓ Preprocessed {len(features)} features")
 # LOAD BEST MODEL
 # ============================================================================
 
-print("\n[3/6] Loading best model from Step 4...")
+print("\n[3/5] Loading best model from Step 4...")
 with open('results/step4_best_params.json', 'r') as f:
     best_params = json.load(f)
 
@@ -186,7 +94,7 @@ print(f"  ✓ Model trained (depth={best_params['depth']}, iter={best_params['it
 # CALCULATE SHAP VALUES
 # ============================================================================
 
-print("\n[4/6] Calculating SHAP values...")
+print("\n[4/5] Calculating SHAP values...")
 print("  → This may take 2-3 minutes...")
 
 # Use a subset for faster computation
@@ -202,7 +110,7 @@ print(f"  ✓ SHAP values calculated for {len(X_explain)} samples")
 # GENERATE VISUALIZATIONS
 # ============================================================================
 
-print("\n[5/6] Generating feature importance plots...")
+print("\n[5/5] Generating visualizations...")
 
 # 1. Summary plot (bar chart)
 print("  → Creating bar chart (top 20 features)...")
@@ -253,7 +161,7 @@ for i, feat in enumerate(top_features, 1):
 # SAVE SUMMARY REPORT
 # ============================================================================
 
-print("\n[6/6] Generating summary report...")
+print("\nGenerating summary report...")
 
 report = f"""EXPERIMENT 1: FEATURE IMPORTANCE ANALYSIS
 {'='*70}
