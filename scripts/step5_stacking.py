@@ -17,28 +17,22 @@ from pathlib import Path
 import warnings
 warnings.filterwarnings('ignore')
 
-print("\n" + "="*70)
-print("STEP 5: STACKING META-MODEL")
-print("="*70 + "\n")
+print("Step 5: Stacking meta-model")
 
 start_time = time.time()
 
 # Create results directory
 Path("results").mkdir(exist_ok=True)
 
-# ============================================================================
-# LOAD AND PREPARE DATA
-# ============================================================================
-
-print("[1/6] Loading data...")
+print("\n[1/6] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f"  ✓ Loaded {len(has_coordinate_df):,} samples")
+print(f"Loaded {len(has_coordinate_df):,} samples")
 
 # Create split
 print("\n[2/6] Creating train/test split...")
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f"Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 # Prepare features
 targets = ['latitude', 'longitude']
@@ -68,24 +62,16 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Preprocessed {len(features)} features")
-
-# ============================================================================
-# LOAD BEST PARAMETERS FROM STEP 4
-# ============================================================================
+print(f"Preprocessed {len(features)} features")
 
 print("\n[3/6] Loading optimized parameters from Step 4...")
 with open('results/step4_best_params.json', 'r') as f:
     best_params = json.load(f)
 
-print(f"  ✓ Loaded best parameters (MAE from Step 4: 1.41 km)")
-
-# ============================================================================
-# GENERATE OUT-OF-FOLD PREDICTIONS
-# ============================================================================
+print(f"Loaded best parameters (MAE from Step 4: 1.41 km)")
 
 print("\n[4/6] Generating out-of-fold predictions with 5-fold CV...")
-print("  → This creates diverse base model predictions for stacking")
+print("Creating diverse base model predictions for stacking")
 
 n_folds = 5
 kf = KFold(n_splits=n_folds, shuffle=True, random_state=42)
@@ -137,13 +123,9 @@ for model_idx, config in enumerate(model_configs):
     test_preds[:, 0, model_idx] = np.mean([p[0] for p in fold_test_preds], axis=0)
     test_preds[:, 1, model_idx] = np.mean([p[1] for p in fold_test_preds], axis=0)
     
-    print(f"    ✓ {model_name} complete (5 folds trained)")
+    print(f"  {model_name} complete (5 folds trained)")
 
-print("\n  ✓ All out-of-fold predictions generated")
-
-# ============================================================================
-# TRAIN META-LEARNER
-# ============================================================================
+print("\nAll out-of-fold predictions generated")
 
 print("\n[5/6] Training meta-learner (Ridge regression)...")
 
@@ -179,18 +161,14 @@ median_error_train = np.median(distances_train)
 # Calculate train-test gap
 train_test_gap = ((mae_train - mae_test) / mae_test) * 100
 
-print(f"  ✓ Meta-learner trained")
-print(f"  → Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
+print(f"Meta-learner trained")
+print(f"Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
 
 # Also calculate simple average for comparison
 simple_avg_preds = test_preds.mean(axis=2)  # Shape: (n_samples, 2)
 distances_avg = [haversine(tuple(true), tuple(pred), unit=Unit.KILOMETERS) 
                  for true, pred in zip(y_test.to_numpy(), simple_avg_preds)]
 simple_mae = np.mean(distances_avg)
-
-# ============================================================================
-# SAVE RESULTS
-# ============================================================================
 
 print("\n[6/6] Saving results...")
 
@@ -244,9 +222,5 @@ with open(results_file, 'w') as f:
     f.write(results_text)
 
 print(results_text)
-print(f"✓ Results saved to {results_file}")
-
-print("\n" + "="*70)
-print("STEP 5 COMPLETE!")
-print("="*70)
+print(f"Results saved to {results_file}")
 

@@ -35,7 +35,7 @@ print("[1/5] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f" Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 print("\n[2/5] Preparing features...")
 
@@ -66,7 +66,7 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Preprocessed {len(features)} features")
+print(f" Preprocessed {len(features)} features")
 
 # ============================================================================
 # LOAD BEST MODEL
@@ -88,14 +88,14 @@ params = {
 # Train model for latitude (for SHAP analysis)
 model_lat = CatBoostRegressor(**params)
 model_lat.fit(X_train, y_train['latitude'])
-print(f"  ✓ Model trained (depth={best_params['depth']}, iter={best_params['iterations']})")
+print(f" Model trained (depth={best_params['depth']}, iter={best_params['iterations']})")
 
 # ============================================================================
 # CALCULATE SHAP VALUES
 # ============================================================================
 
 print("\n[4/5] Calculating SHAP values...")
-print("  → This may take 2-3 minutes...")
+print(" This may take 2-3 minutes...")
 
 # Use a subset for faster computation
 X_explain = X_test.head(100)  # First 100 samples
@@ -104,7 +104,7 @@ explainer = shap.TreeExplainer(model_lat)
 shap_values = explainer.shap_values(X_explain)
 expected_value = explainer.expected_value
 
-print(f"  ✓ SHAP values calculated for {len(X_explain)} samples")
+print(f" SHAP values calculated for {len(X_explain)} samples")
 
 # ============================================================================
 # GENERATE VISUALIZATIONS
@@ -113,35 +113,35 @@ print(f"  ✓ SHAP values calculated for {len(X_explain)} samples")
 print("\n[5/5] Generating visualizations...")
 
 # 1. Summary plot (bar chart)
-print("  → Creating bar chart (top 20 features)...")
+print(" Creating bar chart (top 20 features)...")
 plt.figure(figsize=(10, 8))
 shap.summary_plot(shap_values, X_explain, plot_type="bar", max_display=20, show=False)
 plt.tight_layout()
 plt.savefig('analysis/feature_importance/shap_bar_chart.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("    ✓ Saved: analysis/feature_importance/shap_bar_chart.png")
+print("   Saved: analysis/feature_importance/shap_bar_chart.png")
 
 # 2. Beeswarm plot
-print("  → Creating beeswarm plot...")
+print(" Creating beeswarm plot...")
 plt.figure(figsize=(10, 12))
 shap.summary_plot(shap_values, X_explain, max_display=20, show=False)
 plt.tight_layout()
 plt.savefig('analysis/feature_importance/shap_beeswarm.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("    ✓ Saved: analysis/feature_importance/shap_beeswarm.png")
+print("   Saved: analysis/feature_importance/shap_beeswarm.png")
 
 # 3. Feature importance ranking
-print("  → Calculating feature importance ranking...")
+print(" Calculating feature importance ranking...")
 feature_importance = pd.DataFrame({
     'feature': X_train.columns,
     'importance': np.abs(shap_values).mean(axis=0)
 })
 feature_importance = feature_importance.sort_values('importance', ascending=False)
 feature_importance.to_csv('analysis/feature_importance/feature_ranking.csv', index=False)
-print("    ✓ Saved: analysis/feature_importance/feature_ranking.csv")
+print("   Saved: analysis/feature_importance/feature_ranking.csv")
 
 # 4. Dependence plots for top 3 features
-print("  → Creating dependence plots for top 3 features...")
+print(" Creating dependence plots for top 3 features...")
 top_features = feature_importance.head(3)['feature'].tolist()
 
 for i, feat in enumerate(top_features, 1):
@@ -153,7 +153,7 @@ for i, feat in enumerate(top_features, 1):
             plt.savefig(f'analysis/feature_importance/dependence_{i}_{feat}.png', 
                        dpi=150, bbox_inches='tight')
             plt.close()
-            print(f"    ✓ Saved: dependence_{i}_{feat}.png")
+            print(f"   Saved: dependence_{i}_{feat}.png")
         except Exception as e:
             print(f"    ⚠️  Could not create dependence plot for {feat}: {e}")
 

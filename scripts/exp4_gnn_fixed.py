@@ -16,9 +16,7 @@ import time
 import warnings
 warnings.filterwarnings('ignore')
 
-print("\n" + "="*70)
-print("EXPERIMENT 4: FIX GNN PROPERLY")
-print("="*70 + "\n")
+print("Experiment 4: Fix GNN properly")
 
 start_time = time.time()
 
@@ -27,35 +25,23 @@ device = torch.device('cuda' if torch.cuda.is_available() else
                      'mps' if torch.backends.mps.is_available() else 'cpu')
 print(f"Using device: {device}\n")
 
-# ============================================================================
-# LOAD AND PREPARE DATA
-# ============================================================================
-
 print("[1/8] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
 all_df = pd.concat([df_train, df_test], ignore_index=True)
-print(f"  ✓ Total: {len(all_df):,} ({len(df_train):,} train, {len(df_test):,} test)")
-
-# ============================================================================
-# BUILD SPATIAL-ONLY GRAPH (FIX #1)
-# ============================================================================
+print(f"Total: {len(all_df):,} ({len(df_train):,} train, {len(df_test):,} test)")
 
 print("\n[2/8] Building spatial-only graph...")
-print("  → Using k-NN on geocoded coordinates ONLY")
+print("Using k-NN on geocoded coordinates only")
 
 coords = all_df[['arcgis_lat', 'arcgis_lon']].values
 knn_graph = kneighbors_graph(coords, n_neighbors=15, mode='connectivity')
 edges = np.array(knn_graph.nonzero())
 edge_index = torch.tensor(edges, dtype=torch.long)
 
-print(f"  ✓ Graph edges: {edge_index.shape[1]:,}")
-print(f"  ✓ Removed feature similarity (doesn't help geolocation)")
-
-# ============================================================================
-# PREPARE FEATURES
-# ============================================================================
+print(f"Graph edges: {edge_index.shape[1]:,}")
+print(f"Removed feature similarity (doesn't help geolocation)")
 
 print("\n[3/8] Preparing node features...")
 
@@ -82,12 +68,8 @@ data = Data(x=x, edge_index=edge_index, y=y_normalized,
             train_mask=train_mask, test_mask=test_mask)
 data = data.to(device)
 
-print(f"  ✓ Features: {x.shape[1]}")
-print(f"  ✓ Train/Test: {train_mask.sum()}/{test_mask.sum()}")
-
-# ============================================================================
-# DEFINE IMPROVED GNN MODEL (FIX #3)
-# ============================================================================
+print(f"Features: {x.shape[1]}")
+print(f"Train/Test: {train_mask.sum()}/{test_mask.sum()}")
 
 print("\n[4/8] Defining improved GNN architecture...")
 
@@ -132,11 +114,7 @@ class ImprovedLocationGNN(nn.Module):
         return torch.cat([lat, lon], dim=1)
 
 model = ImprovedLocationGNN(in_channels=x.shape[1], hidden_channels=256).to(device)
-print(f"  ✓ Model parameters: {sum(p.numel() for p in model.parameters()):,}")
-
-# ============================================================================
-# DEFINE HAVERSINE LOSS (FIX #4)
-# ============================================================================
+print(f"Model parameters: {sum(p.numel() for p in model.parameters()):,}")
 
 class HaversineLoss(nn.Module):
     def forward(self, pred, target):
@@ -164,15 +142,11 @@ scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
     optimizer, mode='min', factor=0.5, patience=10
 )
 
-print(f"  ✓ Loss: HaversineLoss")
-print(f"  ✓ Optimizer: Adam(lr=0.0005)")
-
-# ============================================================================
-# TRAINING LOOP (FIX #4: Better training)
-# ============================================================================
+print(f"Loss: HaversineLoss")
+print(f"Optimizer: Adam(lr=0.0005)")
 
 print("\n[5/8] Training improved GNN...")
-print("  → 200 epochs with early stopping")
+print("200 epochs with early stopping")
 
 best_loss = float('inf')
 patience_counter = 0
@@ -212,16 +186,12 @@ for epoch in range(1, 201):
             scheduler.step(test_loss)
             
             if patience_counter >= patience:
-                print(f"  → Early stopping at epoch {epoch}")
+                print(f"Early stopping at epoch {epoch}")
                 break
 
 # Load best model
 model.load_state_dict(best_model_state)
-print(f"  ✓ Best test loss: {best_loss:.3f} km")
-
-# ============================================================================
-# FINAL EVALUATION
-# ============================================================================
+print(f"Best test loss: {best_loss:.3f} km")
 
 print("\n[6/8] Evaluating final model...")
 
@@ -250,13 +220,9 @@ with torch.no_grad():
     rmse = np.sqrt(np.mean(np.square(distances)))
     median_error = np.median(distances)
     
-    print(f"  ✓ Final MAE: {mae:.2f} km")
-    print(f"  ✓ Final RMSE: {rmse:.2f} km")
-    print(f"  ✓ Median Error: {median_error:.2f} km")
-
-# ============================================================================
-# SAVE RESULTS
-# ============================================================================
+    print(f"Final MAE: {mae:.2f} km")
+    print(f"Final RMSE: {rmse:.2f} km")
+    print(f"Median Error: {median_error:.2f} km")
 
 print("\n[7/8] Saving results...")
 
@@ -320,10 +286,8 @@ torch.save({
     'feature_cols': feature_cols,
     'mae': mae
 }, 'results/exp4_gnn_model.pt')
-print("  ✓ Model saved to results/exp4_gnn_model.pt")
+print("Model saved to results/exp4_gnn_model.pt")
 
-print("\n" + "="*70)
-print("EXPERIMENT 4 COMPLETE!")
-print("="*70)
-print(f"\nGNN MAE: {mae:.2f} km")
+print(f"\nExperiment 4 complete")
+print(f"GNN MAE: {mae:.2f} km")
 

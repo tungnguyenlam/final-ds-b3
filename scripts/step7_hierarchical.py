@@ -14,9 +14,7 @@ from pathlib import Path
 import warnings
 warnings.filterwarnings('ignore')
 
-print("\n" + "="*70)
-print("STEP 7: HIERARCHICAL PREDICTION (Ward → Coordinates)")
-print("="*70 + "\n")
+print("Step 7: Hierarchical prediction (Ward to coordinates)")
 
 start_time = time.time()
 
@@ -29,17 +27,17 @@ Path("results").mkdir(exist_ok=True)
 
 print("[1/7] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f"  ✓ Loaded {len(has_coordinate_df):,} samples")
+print(f" Loaded {len(has_coordinate_df):,} samples")
 
 # Create split
 print("\n[2/7] Creating train/test split...")
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f" Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 # Check number of unique wards
 n_wards = df_train['ward'].nunique()
-print(f"  → {n_wards} unique wards in training data")
+print(f" {n_wards} unique wards in training data")
 
 # Prepare features (excluding ward from features for stage 1)
 targets = ['latitude', 'longitude']
@@ -74,7 +72,7 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Preprocessed {len(features)} features")
+print(f" Preprocessed {len(features)} features")
 
 # ============================================================================
 # STAGE 1: WARD CLASSIFICATION
@@ -136,9 +134,9 @@ else:
     ward_accuracy = 0.0
 high_conf_ratio = (ward_confidence > 0.7).sum() / len(ward_confidence)
 
-print(f"  ✓ Ward classifier trained")
-print(f"  → Ward accuracy: {ward_accuracy:.1%}")
-print(f"  → High confidence (>0.7): {high_conf_ratio:.1%}")
+print(f" Ward classifier trained")
+print(f" Ward accuracy: {ward_accuracy:.1%}")
+print(f" High confidence (>0.7): {high_conf_ratio:.1%}")
 
 # ============================================================================
 # STAGE 2: WARD-SPECIFIC REGRESSORS
@@ -150,7 +148,7 @@ print("\n[4/7] Stage 2: Training ward-specific regressors...")
 ward_counts = df_train.groupby('ward').size()
 valid_wards = ward_counts[ward_counts >= 20].index.tolist()
 
-print(f"  → Training models for {len(valid_wards)} wards with ≥20 samples")
+print(f" Training models for {len(valid_wards)} wards with ≥20 samples")
 
 # Train ward-specific models
 ward_models = {}
@@ -182,7 +180,7 @@ for ward in valid_wards:
     
     ward_models[ward] = (model_lat, model_lon)
 
-print(f"  ✓ {len(ward_models)} ward-specific models trained")
+print(f" {len(ward_models)} ward-specific models trained")
 
 # ============================================================================
 # TRAIN GLOBAL FALLBACK MODEL
@@ -205,7 +203,7 @@ global_model_lon = CatBoostRegressor(**global_params)
 global_model_lat.fit(X_train, y_train['latitude'])
 global_model_lon.fit(X_train, y_train['longitude'])
 
-print(f"  ✓ Global fallback model trained")
+print(f" Global fallback model trained")
 
 # ============================================================================
 # HIERARCHICAL PREDICTION
@@ -237,9 +235,9 @@ for idx in range(len(X_test)):
 
 predictions_test = np.array(predictions_test)
 
-print(f"  ✓ TEST predictions complete")
-print(f"  → Ward-specific: {ward_specific_count_test} ({ward_specific_count_test/len(X_test):.1%})")
-print(f"  → Global fallback: {global_fallback_count_test} ({global_fallback_count_test/len(X_test):.1%})")
+print(f" TEST predictions complete")
+print(f" Ward-specific: {ward_specific_count_test} ({ward_specific_count_test/len(X_test):.1%})")
+print(f" Global fallback: {global_fallback_count_test} ({global_fallback_count_test/len(X_test):.1%})")
 
 # Calculate TEST metrics
 distances_test = [haversine(true, pred, unit=Unit.KILOMETERS) 
@@ -301,8 +299,8 @@ median_error_train = np.median(distances_train)
 # Calculate train-test gap
 train_test_gap = ((mae_train - mae_test) / mae_test) * 100
 
-print(f"  ✓ TRAIN predictions complete")
-print(f"  → Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
+print(f" TRAIN predictions complete")
+print(f" Train MAE: {mae_train:.2f} km | Test MAE: {mae_test:.2f} km")
 
 # Also calculate global-only for comparison
 global_only_preds = np.column_stack([
@@ -380,9 +378,6 @@ with open(results_file, 'w') as f:
     f.write(results_text)
 
 print(results_text)
-print(f"✓ Results saved to {results_file}")
+print(f"Results saved to {results_file}")
 
-print("\n" + "="*70)
-print("STEP 7 COMPLETE!")
-print("="*70)
 

@@ -13,20 +13,18 @@ from haversine import haversine, Unit
 import warnings
 warnings.filterwarnings('ignore')
 
-print("="*70)
-print("STEP 3: ENSEMBLE MODEL (CATBOOST VARIANTS)")
-print("="*70)
+print("Step 3: Ensemble model (CatBoost variants)")
 
 # Load data
 print("\n[1/4] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f"  ✓ Loaded {len(has_coordinate_df):,} samples")
+print(f"Loaded {len(has_coordinate_df):,} samples")
 
 # Create split
 print("\n[2/4] Creating train/test split...")
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f"Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 # Prepare features
 print("\n[3/4] Preparing features...")
@@ -57,18 +55,17 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Features: {len(features)}")
-print(f"  ✓ Categorical: {len(categorical_cols)}")
+print(f"Features: {len(features)}")
+print(f"Categorical: {len(categorical_cols)}")
 
 # Train models
 print("\n[4/4] Training ensemble models (3 CatBoost variants)...")
-print("-"*70)
 
 predictions = {}
 individual_maes = {}
 
 # Model 1: CatBoost (default from Step 2)
-print("\n  [1/3] Training CatBoost-1 (depth=6, iter=200)...")
+print("\n[1/3] Training CatBoost-1 (depth=6, iter=200)...")
 cat1_model = CatBoostRegressor(
     iterations=200,
     learning_rate=0.1,
@@ -88,10 +85,10 @@ predictions['catboost1'] = cat1_multi.predict(X_test)
 distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
              for true, pred in zip(y_test.to_numpy(), predictions['catboost1'])]
 individual_maes['catboost1'] = np.mean(distances)
-print(f"    ✓ CatBoost-1 MAE: {individual_maes['catboost1']:.2f} km")
+print(f"CatBoost-1 MAE: {individual_maes['catboost1']:.2f} km")
 
 # Model 2: Deeper CatBoost
-print("\n  [2/3] Training CatBoost-2 (depth=8, iter=150)...")
+print("\n[2/3] Training CatBoost-2 (depth=8, iter=150)...")
 cat2_model = CatBoostRegressor(
     iterations=150,
     learning_rate=0.1,
@@ -111,10 +108,10 @@ predictions['catboost2'] = cat2_multi.predict(X_test)
 distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
              for true, pred in zip(y_test.to_numpy(), predictions['catboost2'])]
 individual_maes['catboost2'] = np.mean(distances)
-print(f"    ✓ CatBoost-2 MAE: {individual_maes['catboost2']:.2f} km")
+print(f"CatBoost-2 MAE: {individual_maes['catboost2']:.2f} km")
 
 # Model 3: More iterations, shallower
-print("\n  [3/3] Training CatBoost-3 (depth=5, iter=300)...")
+print("\n[3/3] Training CatBoost-3 (depth=5, iter=300)...")
 cat3_model = CatBoostRegressor(
     iterations=300,
     learning_rate=0.05,
@@ -134,7 +131,7 @@ predictions['catboost3'] = cat3_multi.predict(X_test)
 distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
              for true, pred in zip(y_test.to_numpy(), predictions['catboost3'])]
 individual_maes['catboost3'] = np.mean(distances)
-print(f"    ✓ CatBoost-3 MAE: {individual_maes['catboost3']:.2f} km")
+print(f"CatBoost-3 MAE: {individual_maes['catboost3']:.2f} km")
 
 # Ensemble prediction with equal or optimized weights
 print("\nEvaluating ensemble predictions...")
@@ -145,10 +142,10 @@ ensemble_pred_simple = (predictions['catboost1'] + predictions['catboost2'] + pr
 distances = [haversine(true, pred, unit=Unit.KILOMETERS) 
             for true, pred in zip(y_test.to_numpy(), ensemble_pred_simple)]
 simple_mae = np.mean(distances)
-print(f"  → Simple average MAE: {simple_mae:.2f} km")
+print(f"Simple average MAE: {simple_mae:.2f} km")
 
 # Optimized weights
-print("  → Testing optimized weight combinations...")
+print("Testing optimized weight combinations...")
 best_mae = float('inf')
 best_weights = None
 
@@ -170,10 +167,10 @@ for w1 in np.arange(0.2, 0.6, 0.1):
             best_mae = mae
             best_weights = {'catboost1': w1, 'catboost2': w2, 'catboost3': w3}
 
-print(f"  ✓ Best weights found:")
-print(f"    CatBoost-1: {best_weights['catboost1']:.2f}")
-print(f"    CatBoost-2: {best_weights['catboost2']:.2f}")
-print(f"    CatBoost-3: {best_weights['catboost3']:.2f}")
+print(f"Best weights found:")
+print(f"  CatBoost-1: {best_weights['catboost1']:.2f}")
+print(f"  CatBoost-2: {best_weights['catboost2']:.2f}")
+print(f"  CatBoost-3: {best_weights['catboost3']:.2f}")
 
 # Final ensemble prediction on TEST set
 ensemble_pred_test = (best_weights['catboost1'] * predictions['catboost1'] + 
@@ -209,44 +206,42 @@ best_single_mae = min(individual_maes.values())
 improvement_vs_single = best_single_mae - ensemble_mae_test
 
 # Results
-print("\n" + "="*70)
-print("STEP 3 RESULTS: ENSEMBLE MODEL")
-print("="*70)
+print("\nStep 3 Results: Ensemble model")
 
-print(f"\n  📊 Individual Models (Test MAE):")
-print(f"     • CatBoost-1 (depth=6):  {individual_maes['catboost1']:.2f} km")
-print(f"     • CatBoost-2 (depth=8):  {individual_maes['catboost2']:.2f} km")
-print(f"     • CatBoost-3 (depth=5):  {individual_maes['catboost3']:.2f} km")
-print(f"     • Best Single: {best_single_mae:.2f} km")
+print(f"\nIndividual Models (Test MAE):")
+print(f"  CatBoost-1 (depth=6):  {individual_maes['catboost1']:.2f} km")
+print(f"  CatBoost-2 (depth=8):  {individual_maes['catboost2']:.2f} km")
+print(f"  CatBoost-3 (depth=5):  {individual_maes['catboost3']:.2f} km")
+print(f"  Best Single: {best_single_mae:.2f} km")
 
-print(f"\n  🎯 Ensemble Performance (TRAIN):")
-print(f"     • MAE:          {ensemble_mae_train:.2f} km")
-print(f"     • RMSE:         {ensemble_rmse_train:.2f} km")
-print(f"     • Median Error: {ensemble_median_train:.2f} km")
+print(f"\nEnsemble Performance (TRAIN):")
+print(f"  MAE:          {ensemble_mae_train:.2f} km")
+print(f"  RMSE:         {ensemble_rmse_train:.2f} km")
+print(f"  Median Error: {ensemble_median_train:.2f} km")
 
-print(f"\n  🎯 Ensemble Performance (TEST):")
-print(f"     • MAE:          {ensemble_mae_test:.2f} km")
-print(f"     • RMSE:         {ensemble_rmse_test:.2f} km")
-print(f"     • Median Error: {ensemble_median_test:.2f} km")
+print(f"\nEnsemble Performance (TEST):")
+print(f"  MAE:          {ensemble_mae_test:.2f} km")
+print(f"  RMSE:         {ensemble_rmse_test:.2f} km")
+print(f"  Median Error: {ensemble_median_test:.2f} km")
 
-print(f"\n  🔍 Overfitting Check:")
-print(f"     • Train-Test Gap: {train_test_gap:+.1f}%")
+print(f"\nOverfitting Check:")
+print(f"  Train-Test Gap: {train_test_gap:+.1f}%")
 if abs(train_test_gap) < 10:
-    print(f"     • Status: ✅ Excellent generalization!")
+    print(f"  Status: Excellent generalization")
 elif abs(train_test_gap) < 20:
-    print(f"     • Status: ✅ Good generalization")
+    print(f"  Status: Good generalization")
 else:
-    print(f"     • Status: ⚠️ Check for overfitting")
+    print(f"  Status: Check for overfitting")
 
-print(f"\n  📈 Comparison:")
-print(f"     • vs Best Single Model:     {improvement_vs_single:+.2f} km")
+print(f"\nComparison:")
+print(f"  vs Best Single Model: {improvement_vs_single:+.2f} km")
 
 if ensemble_mae_test < 1.5:
-    print(f"\n  ✅ TARGET ACHIEVED! MAE < 1.5 km")
+    print(f"\nTarget achieved - MAE < 1.5 km")
 elif improvement_vs_single > 0:
-    print(f"\n  ✓ Ensemble improves over single models!")
+    print(f"\nEnsemble improves over single models")
 else:
-    print(f"\n  → Ensemble similar to best single model")
+    print(f"\nEnsemble similar to best single model")
 
 # Save results
 with open('results/step3_ensemble.txt', 'w') as f:
@@ -272,6 +267,5 @@ with open('results/step3_ensemble.txt', 'w') as f:
     f.write(f"  CatBoost-3: {best_weights['catboost3']:.2f}\n")
     f.write(f"\nImprovement vs Best Single Model: {improvement_vs_single:+.2f} km\n")
 
-print(f"\n  📁 Results saved to results/step3_ensemble.txt")
-print("="*70)
+print(f"\nResults saved to results/step3_ensemble.txt")
 

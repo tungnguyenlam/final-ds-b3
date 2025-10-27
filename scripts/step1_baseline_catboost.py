@@ -12,18 +12,18 @@ from haversine import haversine, Unit
 import warnings
 warnings.filterwarnings('ignore')
 
-print("STEP 1: BASELINE CATBOOST MODEL")
+print("Step 1: Baseline CatBoost model")
 
 # Load data
 print("\n[1/4] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f"  ✓ Loaded {len(has_coordinate_df):,} samples")
+print(f"Loaded {len(has_coordinate_df):,} samples")
 
 # Create train/test split
 print("\n[2/4] Creating train/test split...")
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f"Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 # Prepare features
 print("\n[3/4] Preparing features...")
@@ -56,12 +56,11 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Features: {len(features)}")
-print(f"  ✓ Categorical: {len(categorical_cols)}")
+print(f"Features: {len(features)}")
+print(f"Categorical: {len(categorical_cols)}")
 
 # Train model
 print("\n[4/4] Training CatBoost...")
-print("-"*70)
 
 catboost_model = CatBoostRegressor(
     iterations=500,
@@ -98,20 +97,18 @@ rmse_train = np.sqrt(np.mean(np.square(distances_train)))
 median_train = np.median(distances_train)
 
 # Results
-print("\n" + "="*70)
-print("STEP 1 RESULTS: BASELINE")
-print("="*70)
-print(f"\n  📊 Train Performance:")
-print(f"     • MAE:          {mae_train:.2f} km")
-print(f"     • RMSE:         {rmse_train:.2f} km")
-print(f"     • Median Error: {median_train:.2f} km")
-print(f"\n  📊 Test Performance:")
-print(f"     • MAE:          {mae_test:.2f} km")
-print(f"     • RMSE:         {rmse_test:.2f} km")
-print(f"     • Median Error: {median_test:.2f} km")
-print(f"\n  🔍 Overfitting Check:")
-print(f"     • Train-Test Gap: {mae_train - mae_test:+.2f} km ({((mae_train - mae_test)/mae_test * 100):+.1f}%)")
-print(f"\n  📁 Saving results to results/step1_baseline.txt")
+print("\nStep 1 Results: Baseline")
+print(f"\nTrain Performance:")
+print(f"  MAE:          {mae_train:.2f} km")
+print(f"  RMSE:         {rmse_train:.2f} km")
+print(f"  Median Error: {median_train:.2f} km")
+print(f"\nTest Performance:")
+print(f"  MAE:          {mae_test:.2f} km")
+print(f"  RMSE:         {rmse_test:.2f} km")
+print(f"  Median Error: {median_test:.2f} km")
+print(f"\nOverfitting Check:")
+print(f"  Train-Test Gap: {mae_train - mae_test:+.2f} km ({((mae_train - mae_test)/mae_test * 100):+.1f}%)")
+print(f"\nSaving results to results/step1_baseline.txt")
 
 # Save results
 with open('results/step1_baseline.txt', 'w') as f:
@@ -131,6 +128,4 @@ with open('results/step1_baseline.txt', 'w') as f:
     f.write(f"  Features used: {len(features)}\n")
     f.write(f"  Train samples: {len(df_train)}\n")
     f.write(f"  Test samples:  {len(df_test)}\n")
-
-print("="*70)
 

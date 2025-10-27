@@ -110,7 +110,7 @@ print("[1/7] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f" Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 # Add features
 print("\n[2/7] Engineering features...")
@@ -149,7 +149,7 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Preprocessed {len(features)} features")
+print(f" Preprocessed {len(features)} features")
 
 # ============================================================================
 # TRAIN MODEL AND GET PREDICTIONS
@@ -178,7 +178,7 @@ pred_lat = model_lat.predict(X_test)
 pred_lon = model_lon.predict(X_test)
 predictions = np.column_stack([pred_lat, pred_lon])
 
-print(f"  ✓ Model trained and predictions generated")
+print(f" Model trained and predictions generated")
 
 # ============================================================================
 # CALCULATE ERRORS
@@ -200,9 +200,9 @@ mae = np.mean(errors)
 rmse = np.sqrt(np.mean(np.square(errors)))
 median_error = np.median(errors)
 
-print(f"  ✓ Overall MAE: {mae:.2f} km")
-print(f"  ✓ Overall RMSE: {rmse:.2f} km")
-print(f"  ✓ Median Error: {median_error:.2f} km")
+print(f" Overall MAE: {mae:.2f} km")
+print(f" Overall RMSE: {rmse:.2f} km")
+print(f" Median Error: {median_error:.2f} km")
 
 # ============================================================================
 # SEGMENT ANALYSIS
@@ -211,33 +211,33 @@ print(f"  ✓ Median Error: {median_error:.2f} km")
 print("\n[5/7] Performing segment analysis...")
 
 # 1. By ward
-print("  → Analyzing by ward...")
+print(" Analyzing by ward...")
 ward_errors = df_test.groupby('ward')['error_km'].agg(['mean', 'std', 'count', 'median'])
 ward_errors = ward_errors.sort_values('mean', ascending=False)
 ward_errors.to_csv('analysis/error_analysis/error_by_ward.csv')
-print(f"    ✓ Top 5 hardest wards: {', '.join(ward_errors.head(5).index.tolist())}")
+print(f"   Top 5 hardest wards: {', '.join(ward_errors.head(5).index.tolist())}")
 
 # 2. By price range
-print("  → Analyzing by price range...")
+print(" Analyzing by price range...")
 df_test['price_quartile'] = pd.qcut(df_test['price_per_m2'], q=4, labels=['Q1', 'Q2', 'Q3', 'Q4'])
 price_errors = df_test.groupby('price_quartile')['error_km'].agg(['mean', 'std', 'count', 'median'])
 price_errors.to_csv('analysis/error_analysis/error_by_price.csv')
-print(f"    ✓ Price range analysis complete")
+print(f"   Price range analysis complete")
 
 # 3. By distance to center
-print("  → Analyzing by distance to center...")
+print(" Analyzing by distance to center...")
 location_errors = df_test.groupby('dist_to_center_bin')['error_km'].agg(['mean', 'std', 'count', 'median'])
 location_errors.to_csv('analysis/error_analysis/error_by_location.csv')
-print(f"    ✓ Location analysis complete")
+print(f"   Location analysis complete")
 
 # 4. By geocoder agreement
-print("  → Analyzing by geocoder quality...")
+print(" Analyzing by geocoder quality...")
 df_test['geocoder_quality'] = pd.cut(df_test['geocoder_discrepancy'], 
                                       bins=[0, 0.5, 1.0, 2.0, 100],
                                       labels=['Excellent', 'Good', 'Fair', 'Poor'])
 geocoder_errors = df_test.groupby('geocoder_quality')['error_km'].agg(['mean', 'std', 'count', 'median'])
 geocoder_errors.to_csv('analysis/error_analysis/error_by_geocoder.csv')
-print(f"    ✓ Geocoder quality analysis complete")
+print(f"   Geocoder quality analysis complete")
 
 # ============================================================================
 # GENERATE VISUALIZATIONS
@@ -246,7 +246,7 @@ print(f"    ✓ Geocoder quality analysis complete")
 print("\n[6/7] Generating visualizations...")
 
 # 1. Error distribution
-print("  → Creating error distribution plot...")
+print(" Creating error distribution plot...")
 plt.figure(figsize=(12, 5))
 plt.subplot(1, 2, 1)
 plt.hist(errors, bins=50, edgecolor='black', alpha=0.7)
@@ -265,10 +265,10 @@ plt.title('Error by Price Quartile')
 plt.tight_layout()
 plt.savefig('analysis/error_analysis/error_distribution.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("    ✓ Saved: error_distribution.png")
+print("   Saved: error_distribution.png")
 
 # 2. Ward-level heatmap
-print("  → Creating ward error heatmap...")
+print(" Creating ward error heatmap...")
 plt.figure(figsize=(14, 8))
 top_wards = ward_errors.head(20)
 sns.barplot(data=top_wards.reset_index(), y='ward', x='mean', palette='YlOrRd')
@@ -278,10 +278,10 @@ plt.title('Top 20 Wards by Prediction Error')
 plt.tight_layout()
 plt.savefig('analysis/error_analysis/ward_errors.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("    ✓ Saved: ward_errors.png")
+print("   Saved: ward_errors.png")
 
 # 3. Location vs Error scatter
-print("  → Creating location scatter plot...")
+print(" Creating location scatter plot...")
 plt.figure(figsize=(10, 8))
 scatter = plt.scatter(df_test['longitude'], df_test['latitude'], 
                      c=df_test['error_km'], cmap='YlOrRd', 
@@ -293,10 +293,10 @@ plt.title('Prediction Errors by Location')
 plt.tight_layout()
 plt.savefig('analysis/error_analysis/error_map.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("    ✓ Saved: error_map.png")
+print("   Saved: error_map.png")
 
 # 4. Geocoder quality vs Error
-print("  → Creating geocoder quality plot...")
+print(" Creating geocoder quality plot...")
 plt.figure(figsize=(10, 6))
 sns.boxplot(data=df_test, x='geocoder_quality', y='error_km', palette='Blues')
 plt.xlabel('Geocoder Agreement Quality')
@@ -305,7 +305,7 @@ plt.title('Prediction Error vs Geocoder Quality')
 plt.tight_layout()
 plt.savefig('analysis/error_analysis/geocoder_quality.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("    ✓ Saved: geocoder_quality.png")
+print("   Saved: geocoder_quality.png")
 
 # ============================================================================
 # IDENTIFY WORST PREDICTIONS
@@ -317,7 +317,7 @@ worst_50 = df_test.nlargest(50, 'error_km')[['ward', 'price_per_m2', 'area', 'di
                                               'geocoder_discrepancy', 'latitude', 'longitude',
                                               'pred_lat', 'pred_lon', 'error_km']]
 worst_50.to_csv('analysis/error_analysis/worst_50_predictions.csv', index=False)
-print(f"  ✓ Saved worst 50 predictions")
+print(f" Saved worst 50 predictions")
 
 # ============================================================================
 # GENERATE SUMMARY REPORT

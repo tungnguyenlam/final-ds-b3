@@ -118,11 +118,11 @@ def add_ward_target_encoding(train_df, test_df):
 print("[1/8] Loading data...")
 # Labeled data
 labeled_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f"  ✓ Loaded {len(labeled_df):,} labeled samples")
+print(f" Loaded {len(labeled_df):,} labeled samples")
 
 # All data (including unlabeled)
 all_df = pd.read_csv('data/hanoi_listings_22432_dropPrice_augment_with_arcgis_nominatim.csv')
-print(f"  ✓ Loaded {len(all_df):,} total samples")
+print(f" Loaded {len(all_df):,} total samples")
 
 # Identify unlabeled samples (those without true coordinates)
 unlabeled_mask = pd.isna(all_df['latitude']) | pd.isna(all_df['longitude'])
@@ -133,7 +133,7 @@ for col in ['area', 'price_per_m2']:
     if col in unlabeled_df.columns:
         unlabeled_df[col] = pd.to_numeric(unlabeled_df[col], errors='coerce')
 
-print(f"  ✓ Found {len(unlabeled_df):,} unlabeled samples for pseudo-labeling")
+print(f" Found {len(unlabeled_df):,} unlabeled samples for pseudo-labeling")
 
 # ============================================================================
 # PREPARE LABELED DATA
@@ -144,7 +144,7 @@ print("\n[2/8] Preparing labeled data...")
 df_test = labeled_df.sample(500, random_state=42).copy()
 df_train_initial = labeled_df[~labeled_df.index.isin(df_test.index)].copy()
 
-print(f"  ✓ Initial train: {len(df_train_initial):,} | Test: {len(df_test):,}")
+print(f" Initial train: {len(df_train_initial):,} | Test: {len(df_test):,}")
 
 # ============================================================================
 # PREPARE UNLABELED DATA
@@ -155,7 +155,7 @@ print("\n[3/8] Preparing unlabeled data for pseudo-labeling...")
 # Need to merge with labeled_df columns structure
 # Get the OSM features from labeled_df
 osm_feature_cols = [col for col in labeled_df.columns if col not in all_df.columns]
-print(f"  → {len(osm_feature_cols)} OSM feature columns need to be added to unlabeled data")
+print(f" {len(osm_feature_cols)} OSM feature columns need to be added to unlabeled data")
 
 # For simplicity, fill OSM features with zeros or median values
 for col in osm_feature_cols:
@@ -165,7 +165,7 @@ for col in osm_feature_cols:
         else:
             unlabeled_df[col] = labeled_df[col].mode()[0] if len(labeled_df[col].mode()) > 0 else 'unknown'
 
-print(f"  ✓ Unlabeled data prepared with {len(unlabeled_df.columns)} features")
+print(f" Unlabeled data prepared with {len(unlabeled_df.columns)} features")
 
 # ============================================================================
 # LOAD BEST PARAMETERS
@@ -174,7 +174,7 @@ print(f"  ✓ Unlabeled data prepared with {len(unlabeled_df.columns)} features"
 print("\n[4/8] Loading optimized parameters from Step 4...")
 with open('results/step4_best_params.json', 'r') as f:
     best_params = json.load(f)
-print(f"  ✓ Loaded best parameters")
+print(f" Loaded best parameters")
 
 # ============================================================================
 # ITERATIVE PSEUDO-LABELING
@@ -192,8 +192,8 @@ df_train_current = df_train_initial.copy()
 for round_idx in range(n_rounds):
     print(f"\n  === ROUND {round_idx + 1}/{n_rounds} ===")
     conf_threshold = confidence_thresholds[round_idx]
-    print(f"  → Confidence threshold: {conf_threshold}")
-    print(f"  → Current training size: {len(df_train_current):,}")
+    print(f" Confidence threshold: {conf_threshold}")
+    print(f" Current training size: {len(df_train_current):,}")
     
     # Add features to current training data
     df_train_round = df_train_current.copy()
@@ -236,7 +236,7 @@ for round_idx in range(n_rounds):
             X_test[col] = X_test[col].fillna(median_val)
     
     # Train teacher model
-    print(f"  → Training teacher model...")
+    print(f" Training teacher model...")
     params = {
         **best_params,
         'loss_function': 'RMSE',
@@ -261,10 +261,10 @@ for round_idx in range(n_rounds):
                  for true, pred in zip(y_test.to_numpy(), predictions)]
     current_mae = np.mean(distances)
     
-    print(f"  → Teacher model MAE: {current_mae:.2f} km")
+    print(f" Teacher model MAE: {current_mae:.2f} km")
     
     # Generate pseudo-labels for unlabeled data
-    print(f"  → Generating pseudo-labels...")
+    print(f" Generating pseudo-labels...")
     
     # Prepare unlabeled data with same features
     df_unlabeled_round = unlabeled_df.copy()
@@ -308,7 +308,7 @@ for round_idx in range(n_rounds):
     
     # Filter by confidence (low geocoder discrepancy)
     high_conf_mask = df_unlabeled_round['geocoder_discrepancy'] < conf_threshold
-    print(f"  → High confidence samples: {high_conf_mask.sum():,} ({high_conf_mask.sum()/len(df_unlabeled_round)*100:.1f}%)")
+    print(f" High confidence samples: {high_conf_mask.sum():,} ({high_conf_mask.sum()/len(df_unlabeled_round)*100:.1f}%)")
     
     if high_conf_mask.sum() == 0:
         print(f"  ✗ No high confidence samples found, stopping")
@@ -325,9 +325,9 @@ for round_idx in range(n_rounds):
     # Remove pseudo-labeled samples from unlabeled pool
     unlabeled_df = df_unlabeled_round[~high_conf_mask].copy()
     
-    print(f"  ✓ Round {round_idx + 1} complete: Added {high_conf_mask.sum():,} samples")
-    print(f"  → New training size: {len(df_train_current):,}")
-    print(f"  → Remaining unlabeled: {len(unlabeled_df):,}")
+    print(f" Round {round_idx + 1} complete: Added {high_conf_mask.sum():,} samples")
+    print(f" New training size: {len(df_train_current):,}")
+    print(f" Remaining unlabeled: {len(unlabeled_df):,}")
     
     pseudo_labeled_history.append({
         'round': round_idx + 1,
@@ -342,7 +342,7 @@ for round_idx in range(n_rounds):
 # ============================================================================
 
 print("\n[6/8] Training final model with augmented dataset...")
-print(f"  → Final training size: {len(df_train_current):,} (initial: {len(df_train_initial):,})")
+print(f" Final training size: {len(df_train_current):,} (initial: {len(df_train_initial):,})")
 
 # Prepare final data
 df_train_final = df_train_current.copy()
@@ -397,7 +397,7 @@ final_mae = np.mean(distances)
 final_rmse = np.sqrt(np.mean(np.square(distances)))
 final_median = np.median(distances)
 
-print(f"  ✓ Final model trained")
+print(f" Final model trained")
 
 # ============================================================================
 # SAVE RESULTS

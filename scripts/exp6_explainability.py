@@ -158,7 +158,7 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Data prepared: {len(X_train):,} train, {len(X_test):,} test")
+print(f" Data prepared: {len(X_train):,} train, {len(X_test):,} test")
 
 # Train models
 print("\n[2/6] Training models...")
@@ -192,7 +192,7 @@ df_test['pred_lat'] = pred_lat
 df_test['pred_lon'] = pred_lon
 
 mae = np.mean(errors)
-print(f"  ✓ Model MAE: {mae:.2f} km")
+print(f" Model MAE: {mae:.2f} km")
 
 # ============================================================================
 # VISUALIZATION 1: PREDICTION MAP
@@ -226,7 +226,7 @@ plt.grid(True, alpha=0.3)
 plt.tight_layout()
 plt.savefig('analysis/explainability/prediction_map.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("  ✓ Saved: prediction_map.png")
+print(" Saved: prediction_map.png")
 
 # ============================================================================
 # VISUALIZATION 2: CONFIDENCE HEATMAP
@@ -253,7 +253,7 @@ plt.ylabel('Latitude Bins')
 plt.tight_layout()
 plt.savefig('analysis/explainability/confidence_heatmap.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("  ✓ Saved: confidence_heatmap.png")
+print(" Saved: confidence_heatmap.png")
 
 # ============================================================================
 # VISUALIZATION 3: WARD-LEVEL PERFORMANCE
@@ -286,7 +286,7 @@ ax2.grid(axis='x', alpha=0.3)
 plt.tight_layout()
 plt.savefig('analysis/explainability/ward_performance.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("  ✓ Saved: ward_performance.png")
+print(" Saved: ward_performance.png")
 
 # ============================================================================
 # VISUALIZATION 4: UNCERTAINTY QUANTIFICATION
@@ -338,7 +338,7 @@ ax2.grid(axis='y', alpha=0.3)
 plt.tight_layout()
 plt.savefig('analysis/explainability/uncertainty_quantification.png', dpi=150, bbox_inches='tight')
 plt.close()
-print("  ✓ Saved: uncertainty_quantification.png")
+print(" Saved: uncertainty_quantification.png")
 
 # ============================================================================
 # SAVE SUMMARY

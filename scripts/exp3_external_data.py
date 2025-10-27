@@ -111,7 +111,7 @@ def add_ward_target_encoding(train_df, test_df):
 def add_osm_proximity_features(df, use_true_coords=True):
     """Add proximity features from OSM data"""
     
-    print("  → Loading OSM data...")
+    print(" Loading OSM data...")
     
     # Load OSM data
     try:
@@ -132,7 +132,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         highways = highways.dropna(subset=['lat', 'lon'])
         tourism = tourism.dropna(subset=['lat', 'lon'])
         
-        print(f"    ✓ Loaded OSM data: {len(amenities)} amenities, {len(leisure)} leisure, {len(highways)} highways, {len(tourism)} tourism")
+        print(f"   Loaded OSM data: {len(amenities)} amenities, {len(leisure)} leisure, {len(highways)} highways, {len(tourism)} tourism")
     except Exception as e:
         print(f"    ⚠️  Error loading OSM data: {e}")
         return df
@@ -146,7 +146,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         listing_coords = df[['geocoded_lat', 'geocoded_lon']].values
     
     # 1. Distance to nearest school
-    print("  → Calculating distance to nearest school...")
+    print(" Calculating distance to nearest school...")
     schools = amenities[amenities['amenity'] == 'school']
     if len(schools) > 0:
         school_tree = cKDTree(schools[['lat', 'lon']].values)
@@ -157,7 +157,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         df['dist_nearest_school_km'] = 999
     
     # 2. Distance to nearest hospital
-    print("  → Calculating distance to nearest hospital...")
+    print(" Calculating distance to nearest hospital...")
     hospitals = amenities[amenities['amenity'].isin(['hospital', 'clinic'])]
     if len(hospitals) > 0:
         hospital_tree = cKDTree(hospitals[['lat', 'lon']].values)
@@ -167,7 +167,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         df['dist_nearest_hospital_km'] = 999
     
     # 3. Distance to nearest park
-    print("  → Calculating distance to nearest park...")
+    print(" Calculating distance to nearest park...")
     parks = leisure[leisure['leisure'].isin(['park', 'garden', 'playground'])]
     if len(parks) > 0:
         park_tree = cKDTree(parks[['lat', 'lon']].values)
@@ -177,7 +177,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         df['dist_nearest_park_km'] = 999
     
     # 4. Count amenities within 500m (~0.0045 degrees)
-    print("  → Counting nearby amenities...")
+    print(" Counting nearby amenities...")
     if len(amenities) > 0:
         amenity_tree = cKDTree(amenities[['lat', 'lon']].values)
         counts = amenity_tree.query_ball_point(listing_coords, r=0.0045)
@@ -186,7 +186,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         df['amenity_count_500m'] = 0
     
     # 5. Highway connectivity (major roads nearby)
-    print("  → Calculating highway connectivity...")
+    print(" Calculating highway connectivity...")
     major_highways = highways[highways['highway'].isin(['primary', 'secondary', 'trunk'])]
     if len(major_highways) > 0:
         highway_tree = cKDTree(major_highways[['lat', 'lon']].values)
@@ -199,7 +199,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         df['highway_connectivity'] = 0
     
     # 6. Tourism score (nearby tourist attractions)
-    print("  → Calculating tourism score...")
+    print(" Calculating tourism score...")
     if len(tourism) > 0:
         tourism_tree = cKDTree(tourism[['lat', 'lon']].values)
         distances, _ = tourism_tree.query(listing_coords, k=1)
@@ -218,7 +218,7 @@ def add_osm_proximity_features(df, use_true_coords=True):
         df['highway_connectivity']
     ) / 4.0
     
-    print(f"  ✓ Added 12 OSM proximity features")
+    print(f" Added 12 OSM proximity features")
     
     return df
 
@@ -230,7 +230,7 @@ print("[1/6] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f"  ✓ Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f" Train: {len(df_train):,} | Test: {len(df_test):,}")
 
 # Add baseline features
 print("\n[2/6] Engineering baseline features...")
@@ -241,7 +241,7 @@ df_test = add_geocoder_features(df_test)
 df_train = add_price_location_interactions(df_train)
 df_test = add_price_location_interactions(df_test)
 df_train, df_test = add_ward_target_encoding(df_train, df_test)
-print(f"  ✓ Baseline features added")
+print(f" Baseline features added")
 
 # Add external data features
 print("\n[3/6] Adding OSM proximity features...")
@@ -275,7 +275,7 @@ for col in X_train.columns:
         X_train[col] = X_train[col].fillna(median_val)
         X_test[col] = X_test[col].fillna(median_val)
 
-print(f"  ✓ Preprocessed {len(features)} features (12 new OSM features)")
+print(f" Preprocessed {len(features)} features (12 new OSM features)")
 
 # ============================================================================
 # TRAIN BASELINE MODEL (for comparison)
@@ -318,7 +318,7 @@ distances_baseline = [haversine(true, pred, unit=Unit.KILOMETERS)
 mae_baseline = np.mean(distances_baseline)
 rmse_baseline = np.sqrt(np.mean(np.square(distances_baseline)))
 
-print(f"  ✓ Baseline MAE: {mae_baseline:.2f} km")
+print(f" Baseline MAE: {mae_baseline:.2f} km")
 
 # ============================================================================
 # TRAIN ENHANCED MODEL (with OSM features)
@@ -342,7 +342,7 @@ mae_enhanced = np.mean(distances_enhanced)
 rmse_enhanced = np.sqrt(np.mean(np.square(distances_enhanced)))
 median_enhanced = np.median(distances_enhanced)
 
-print(f"  ✓ Enhanced MAE: {mae_enhanced:.2f} km")
+print(f" Enhanced MAE: {mae_enhanced:.2f} km")
 
 # ============================================================================
 # ANALYZE FEATURE IMPORTANCE
