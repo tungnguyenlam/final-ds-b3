@@ -97,11 +97,6 @@ mae_train = np.mean(distances_train)
 rmse_train = np.sqrt(np.mean(np.square(distances_train)))
 median_train = np.median(distances_train)
 
-# Compare to baseline
-baseline_mae = 2.39
-improvement = baseline_mae - mae_test
-improvement_pct = (improvement / baseline_mae) * 100
-
 # Results
 print("\n" + "="*70)
 print("STEP 2 RESULTS: ENHANCED FEATURES (NO LEAKAGE ✅)")
@@ -116,9 +111,6 @@ print(f"     • RMSE:         {rmse_test:.2f} km")
 print(f"     • Median Error: {median_test:.2f} km")
 print(f"\n  🔍 Overfitting Check:")
 print(f"     • Train-Test Gap: {mae_train - mae_test:+.2f} km ({((mae_train - mae_test)/mae_test * 100):+.1f}%)")
-print(f"\n  📈 vs Baseline:")
-print(f"     • Baseline:     {baseline_mae:.2f} km")
-print(f"     • Improvement:  {improvement:+.2f} km ({improvement_pct:+.1f}%)")
 
 if mae_test < 2.0:
     print(f"\n  ✅ TARGET ACHIEVED! Test MAE < 2.0 km")
@@ -137,10 +129,6 @@ with open('results/step2_enhanced.txt', 'w') as f:
     f.write(f"  Median Error: {median_test:.2f} km\n\n")
     f.write(f"Overfitting Check:\n")
     f.write(f"  Train-Test Gap: {mae_train - mae_test:+.2f} km ({((mae_train - mae_test)/mae_test * 100):+.1f}%)\n\n")
-    f.write(f"Improvement vs Baseline:\n")
-    f.write(f"  Baseline MAE: {baseline_mae:.2f} km\n")
-    f.write(f"  Current MAE:  {mae_test:.2f} km\n")
-    f.write(f"  Improvement:  {improvement:+.2f} km ({improvement_pct:+.1f}%)\n\n")
     f.write(f"Dataset Info:\n")
     f.write(f"  Features: {len(features)}\n")
     f.write(f"  New features added: {len(features) - 68}\n")

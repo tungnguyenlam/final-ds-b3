@@ -190,9 +190,6 @@ print("\n[5/5] Saving results...")
 
 elapsed_time = time.time() - start_time
 
-# Load baseline for comparison
-baseline_mae = 1.74  # From Step 3
-
 results_text = f"""STEP 4: HYPERPARAMETER OPTIMIZATION RESULTS
 {'='*70}
 
@@ -224,12 +221,6 @@ Median Error:                 {median_error_test:.2f} km
 OVERFITTING CHECK:
 {'-'*70}
 Train-Test Gap:               {train_test_gap:+.1f}%
-
-COMPARISON TO STEP 3:
-{'-'*70}
-Step 3 (Ensemble):            {baseline_mae:.2f} km
-Step 4 (Optimized):           {mae_test:.2f} km
-Improvement:                  {baseline_mae - mae_test:+.2f} km ({((baseline_mae - mae_test) / baseline_mae * 100):+.1f}%)
 
 Runtime: {elapsed_time:.1f}s
 """

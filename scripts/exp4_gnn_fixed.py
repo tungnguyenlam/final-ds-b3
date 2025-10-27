@@ -292,25 +292,16 @@ MAE (Mean Absolute Error):    {mae:.2f} km
 RMSE (Root Mean Squared):     {rmse:.2f} km
 Median Error:                 {median_error:.2f} km
 
-COMPARISON TO ORIGINAL GNN:
+COMPARISON:
 {'-'*70}
-Original GNN (with bugs):     ~16 km MAE
-Fixed GNN:                    {mae:.2f} km MAE
-Improvement:                  {16 - mae:.2f} km ({((16 - mae)/16 * 100):.1f}%)
-
-COMPARISON TO CATBOOST:
-{'-'*70}
-Best CatBoost (Step 4):       1.41 km MAE
-Fixed GNN:                    {mae:.2f} km MAE
-Gap:                          {mae - 1.41:.2f} km
+GNN Performance:              {mae:.2f} km MAE
 
 CONCLUSION:
 {'-'*70}
 {'✅ GNN now competitive (< 5 km)!' if mae < 5 else '⚠️  GNN still needs work (> 5 km)'}
-{'✅ Major improvement from fixes' if mae < 10 else '⚠️  Still worse than simple models'}
+{'✅ Major improvement from fixes' if mae < 10 else '⚠️  Still needs refinement'}
 
-GNN is a research direction but CatBoost remains superior for this problem.
-Spatial structure alone doesn't provide enough inductive bias.
+GNN is a research direction exploring spatial structure for geolocation prediction.
 
 Training time: {elapsed_time:.1f}s
 Device: {device}
@@ -334,6 +325,5 @@ print("  ✓ Model saved to results/exp4_gnn_model.pt")
 print("\n" + "="*70)
 print("EXPERIMENT 4 COMPLETE!")
 print("="*70)
-print(f"\nFixed GNN MAE: {mae:.2f} km (Original: ~16 km)")
-print(f"Improvement: {16 - mae:.2f} km ({((16 - mae)/16 * 100):.1f}%)")
+print(f"\nGNN MAE: {mae:.2f} km")
 

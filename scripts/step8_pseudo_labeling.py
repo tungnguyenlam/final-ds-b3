@@ -319,9 +319,8 @@ print("\n[7/8] Saving results...")
 
 elapsed_time = time.time() - start_time
 
-# Baselines for comparison
-initial_mae = pseudo_labeled_history[0]['mae'] if pseudo_labeled_history else 1.41
-step4_mae = 1.41
+# Track initial performance for internal comparison
+initial_mae = pseudo_labeled_history[0]['mae'] if pseudo_labeled_history else final_mae_test
 
 results_text = f"""STEP 8: PSEUDO-LABELING RESULTS
 {'='*70}
@@ -361,12 +360,9 @@ Train-Test Gap:               {train_test_gap:+.1f}%
 
 COMPARISON:
 {'-'*70}
-Step 4 (Optimized):           {step4_mae:.2f} km
-Round 1 (Initial):            {initial_mae:.2f} km
-Step 8 (Pseudo-Labeled):      {final_mae_test:.2f} km
-
-Improvement from Step 4:      {step4_mae - final_mae_test:+.2f} km ({((step4_mae - final_mae_test) / step4_mae * 100):+.1f}%)
-Improvement from Round 1:     {initial_mae - final_mae_test:+.2f} km ({((initial_mae - final_mae_test) / initial_mae * 100):+.1f}%)
+Initial Model (Round 1):      {initial_mae:.2f} km
+Pseudo-Labeled Model:         {final_mae_test:.2f} km
+Improvement:                  {initial_mae - final_mae_test:+.2f} km ({((initial_mae - final_mae_test) / initial_mae * 100):+.1f}%)
 
 Data Augmentation:
   Original training: {len(df_train_initial):,}

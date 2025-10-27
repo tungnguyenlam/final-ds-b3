@@ -321,10 +321,6 @@ print("\n[7/7] Saving results...")
 
 elapsed_time = time.time() - start_time
 
-# Baselines for comparison
-step3_mae = 1.74
-step4_mae = 1.41
-
 results_text = f"""STEP 7: HIERARCHICAL PREDICTION RESULTS
 {'='*70}
 
@@ -372,13 +368,9 @@ Global fallback predictions:  {global_fallback_count_test} ({global_fallback_cou
 
 COMPARISON:
 {'-'*70}
-Step 3 (Ensemble):            {step3_mae:.2f} km
-Step 4 (Optimized):           {step4_mae:.2f} km
-Step 7 (Hierarchical):        {mae_test:.2f} km
-Global-only (baseline):       {global_mae:.2f} km
-
-Improvement from Step 4:      {step4_mae - mae_test:+.2f} km ({((step4_mae - mae_test) / step4_mae * 100):+.1f}%)
-Hierarchical vs Global-only:  {global_mae - mae_test:+.2f} km ({((global_mae - mae_test) / global_mae * 100):+.1f}%)
+Hierarchical Model:            {mae_test:.2f} km
+Global-only Model:            {global_mae:.2f} km
+Improvement:                  {global_mae - mae_test:+.2f} km ({((global_mae - mae_test) / global_mae * 100):+.1f}%)
 
 Runtime: {elapsed_time:.1f}s
 """

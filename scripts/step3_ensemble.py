@@ -204,11 +204,8 @@ ensemble_median_train = np.median(distances_train)
 # Calculate train-test gap
 train_test_gap = ((ensemble_mae_train - ensemble_mae_test) / ensemble_mae_test) * 100
 
-# Compare to baseline
-baseline_mae = 2.25
-step2_mae = 1.79
+# Compare to best single model
 best_single_mae = min(individual_maes.values())
-improvement_vs_step2 = step2_mae - ensemble_mae_test
 improvement_vs_single = best_single_mae - ensemble_mae_test
 
 # Results
@@ -241,14 +238,12 @@ elif abs(train_test_gap) < 20:
 else:
     print(f"     • Status: ⚠️ Check for overfitting")
 
-print(f"\n  📈 Improvements:")
-print(f"     • vs Step 2 (1.79 km):      {improvement_vs_step2:+.2f} km ({improvement_vs_step2/step2_mae*100:+.1f}%)")
+print(f"\n  📈 Comparison:")
 print(f"     • vs Best Single Model:     {improvement_vs_single:+.2f} km")
-print(f"     • vs Baseline (2.25 km):    {baseline_mae - ensemble_mae_test:+.2f} km ({(baseline_mae - ensemble_mae_test)/baseline_mae*100:+.1f}%)")
 
 if ensemble_mae_test < 1.5:
     print(f"\n  ✅ TARGET ACHIEVED! MAE < 1.5 km")
-elif ensemble_mae_test < step2_mae:
+elif improvement_vs_single > 0:
     print(f"\n  ✓ Ensemble improves over single models!")
 else:
     print(f"\n  → Ensemble similar to best single model")
@@ -275,8 +270,7 @@ with open('results/step3_ensemble.txt', 'w') as f:
     f.write(f"  CatBoost-1: {best_weights['catboost1']:.2f}\n")
     f.write(f"  CatBoost-2: {best_weights['catboost2']:.2f}\n")
     f.write(f"  CatBoost-3: {best_weights['catboost3']:.2f}\n")
-    f.write(f"\nImprovement vs Step 2: {improvement_vs_step2:+.2f} km ({improvement_vs_step2/step2_mae*100:+.1f}%)\n")
-    f.write(f"Improvement vs Baseline: {baseline_mae - ensemble_mae_test:+.2f} km ({(baseline_mae - ensemble_mae_test)/baseline_mae*100:+.1f}%)\n")
+    f.write(f"\nImprovement vs Best Single Model: {improvement_vs_single:+.2f} km\n")
 
 print(f"\n  📁 Results saved to results/step3_ensemble.txt")
 print("="*70)

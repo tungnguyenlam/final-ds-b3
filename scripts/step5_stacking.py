@@ -196,10 +196,6 @@ print("\n[6/6] Saving results...")
 
 elapsed_time = time.time() - start_time
 
-# Baselines for comparison
-step3_mae = 1.74
-step4_mae = 1.41
-
 results_text = f"""STEP 5: STACKING META-MODEL RESULTS
 {'='*70}
 
@@ -236,13 +232,9 @@ Train-Test Gap:               {train_test_gap:+.1f}%
 
 COMPARISON:
 {'-'*70}
-Step 3 (Ensemble):            {step3_mae:.2f} km
-Step 4 (Optimized):           {step4_mae:.2f} km
-Step 5 (Stacking):            {mae_test:.2f} km
-Simple Average (baseline):    {simple_mae:.2f} km
-
-Improvement from Step 4:      {step4_mae - mae_test:+.2f} km ({((step4_mae - mae_test) / step4_mae * 100):+.1f}%)
-Total Improvement from Step 3: {step3_mae - mae_test:+.2f} km ({((step3_mae - mae_test) / step3_mae * 100):+.1f}%)
+Stacking Meta-Model:          {mae_test:.2f} km
+Simple Average Ensemble:      {simple_mae:.2f} km
+Difference:                   {simple_mae - mae_test:+.2f} km ({((simple_mae - mae_test) / simple_mae * 100):+.1f}%)
 
 Runtime: {elapsed_time:.1f}s
 """
