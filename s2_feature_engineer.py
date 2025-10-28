@@ -20,33 +20,6 @@ bbox_polygon = Polygon([
     (x_range[0], y_range[0])   # close polygon
 ])
 
-# # distance formular
-# 
-# ## Haversine	
-# ```
-# const R = 6371e3; // metres
-# const φ1 = lat1 * Math.PI/180; // φ, λ in radians # φ:lat - ngang, λ: lon - doc
-# const φ2 = lat2 * Math.PI/180;
-# const Δφ = (lat2-lat1) * Math.PI/180;
-# const Δλ = (lon2-lon1) * Math.PI/180;
-# 
-# const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
-#           Math.cos(φ1) * Math.cos(φ2) *
-#           Math.sin(Δλ/2) * Math.sin(Δλ/2);
-# const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-# 
-# const d = R * c; // in metres
-# ```
-# 
-# ## Equirectangular approximation
-# ```
-# const x = (λ2-λ1) * Math.cos((φ1+φ2)/2);
-# const y = (φ2-φ1);
-# const d = Math.sqrt(x*x + y*y) * R;
-# ```
-
-R = int(6371)
-pi_over_180 = pi/180
 def distance_from_2_points_haversine(lon1, lat1, lon2, lat2):
     sigma1, sigma2 = lat1 * pi_over_180, lat2 * pi_over_180
     delta_sigma, delta_lamda = (lat2-lat1) * pi_over_180, (lon2-lon1) * pi_over_180
@@ -93,7 +66,7 @@ print(df.columns)
 # df = df[df["inside_bbox"] == True]
 # df = df.drop(columns = ["inside_bbox"])
 # print(df.shape)
-df = df.drop(columns = ['link','listing_id', 'vip_status', 'posted_time_ago', 'image_url'])
+# df = df.drop(columns = ['link','listing_id', 'vip_status', 'posted_time_ago', 'image_url'])
 # df.head()
 
 df['title'] = np.vectorize(lower_string)(df['title'])
@@ -102,7 +75,6 @@ df['description'] = np.vectorize(lower_string)(df['description'])
 df['features'] = np.vectorize(lower_string)(df['features'])
 df['project_name'] = np.vectorize(lower_string)(df['project_name'])
 df['posted_by'] = np.vectorize(lower_string)(df['posted_by'])
-# df.head()
 
 df['street'] = None
 df['commune'] = None
@@ -130,7 +102,7 @@ for index, row in df.iterrows():
     else:
         df.at[index, 'price_value_in_b'] = float(price_components[0])
 
-df = df.drop(columns = ['price'])
+# df = df.drop(columns = ['price'])
 
 df = area_and_ppm_to_float(df)
 df = make_cols_type(df)
@@ -157,7 +129,7 @@ for index, item in df.iterrows():
         if sub_item not in feature_list:
             df[sub_item] = False
             feature_list.append(sub_item)
-        item[sub_item] = True
+        df.at[index, sub_item] = True
 
 print(f"Total features extracted: {len(feature_list)}")
 df = df.drop(columns = ['title', 'description', 'features'])      
@@ -226,7 +198,7 @@ for row in df.itertuples(index=False):
 
 df['ward_centroid_distance'] = ward_centroid_distances
 median_distance = df['ward_centroid_distance'].median()
-df['ward_centroid_distance'].fillna(median_distance, inplace=True)
+df['ward_centroid_distance'] = df['ward_centroid_distance'].fillna(median_distance)
 df['ward_centroid_distance_log'] = np.log1p(df['ward_centroid_distance'])
 df[['street', 'commune', 'ward', 'city']] = df[['street', 'commune', 'ward', 'city']].replace(np.nan, "unknown")
 
@@ -238,18 +210,13 @@ lon_in_range = df.longitude.between(105, 107, inclusive="neither")
 # Apply both masks
 has_coordinate_df = df[lat_in_range & lon_in_range]
 no_coordinate_df = df[~(lat_in_range & lon_in_range)]
+no_coordinate_df = no_coordinate_df[no_coordinate_df['latitude'].isna() | no_coordinate_df['longitude'].isna()]
+
 print(has_coordinate_df.shape)
 print(no_coordinate_df.shape)
 print(df.shape)
 del df
 
-
-# ============================================================================
-# PHASE 1 IMPROVEMENTS: Enhanced Feature Engineering
-# Expected improvement: +0.5-1.0 km (2.39 → 1.5-2.0 km MAE)
-# ============================================================================
-
-# Hanoi city center (Hoan Kiem Lake)
 CITY_CENTER_LAT = 21.0280
 CITY_CENTER_LON = 105.8522
 
@@ -272,13 +239,6 @@ def add_city_center_distance(df, use_true_coords=True):
             haversine((CITY_CENTER_LAT, CITY_CENTER_LON), (lat, lon), unit=Unit.KILOMETERS)
             for lat, lon in coords
         ]
-    
-    # Binned distance for non-linear patterns
-    df['dist_to_center_bin'] = pd.cut(
-        df['dist_to_center'], 
-        bins=[0, 5, 10, 15, 20, 100],
-        labels=['0-5km', '5-10km', '10-15km', '15-20km', '20+km']
-    )
     return df
 
 def add_geocoder_features(df):
@@ -298,7 +258,7 @@ def add_geocoder_features(df):
     return df
 
 def add_price_location_interactions(df):
-    """Price patterns reveal location (expensive=central)"""
+    print("Adding price location interactions")
     df['total_value_indicator'] = df['price_per_m2'] * df['area']
     df['log_area'] = np.log1p(df['area'])
     df['log_price_per_m2'] = np.log1p(df['price_per_m2'])
@@ -306,39 +266,42 @@ def add_price_location_interactions(df):
     return df
 
 def add_ward_target_encoding(df):
-    """Ward encoding with NON-TARGET features only"""
+    print("Adding ward target encoding")
     ward_stats = df.groupby('ward').agg({
         'price_per_m2': ['mean', 'std'],
         'area': ['mean', 'std']
     })
     ward_stats.columns = ['ward_mean_price', 'ward_std_price',
                           'ward_mean_area', 'ward_std_area']
-    ward_stats.reset_index(inplace=True)
+    ward_stats = ward_stats.reset_index()
     
     ward_counts = df.groupby('ward').size().reset_index(name='ward_sample_count')
     ward_stats = ward_stats.merge(ward_counts, on='ward', how='left')
     
     df = df.merge(ward_stats, on='ward', how='left')
     
-    df['ward_mean_price'].fillna(df['price_per_m2'].mean(), inplace=True)
-    df['ward_std_price'].fillna(df['price_per_m2'].std(), inplace=True)
-    df['ward_mean_area'].fillna(df['area'].mean(), inplace=True)
-    df['ward_std_area'].fillna(df['area'].std(), inplace=True)
-    df['ward_sample_count'].fillna(1, inplace=True)
+    df['ward_mean_price'] = df['ward_mean_price'].fillna(df['price_per_m2'].mean())
+    df['ward_std_price'] = df['ward_std_price'].fillna(df['price_per_m2'].std())
+    df['ward_mean_area'] = df['ward_mean_area'].fillna(df['area'].mean())
+    df['ward_std_area'] = df['ward_std_area'].fillna(df['area'].std())
+    df['ward_sample_count'] = df['ward_sample_count'].fillna(1)
     
     return df
 
-# Apply enhanced features
 print("Applying enhanced features...")
 has_coordinate_df = add_city_center_distance(has_coordinate_df, use_true_coords=True)
 has_coordinate_df = add_geocoder_features(has_coordinate_df)
 has_coordinate_df = add_price_location_interactions(has_coordinate_df)
 has_coordinate_df = add_ward_target_encoding(has_coordinate_df)
-print("Enhanced features applied")
 
 print(f"Feature engineering complete. Total columns: {len(has_coordinate_df.columns)}")
 
-# Save datasets
-has_coordinate_df.to_csv(os.path.join(cwd, "data", "has_coordinate_df.csv"))
-no_coordinate_df.to_csv(os.path.join(cwd, "data", "no_coordinate_df.csv"))
+print(list(has_coordinate_df.columns))
+
+has_coordinate_df = has_coordinate_df.drop(columns = ['price','nan', 'ward_centroid_distance', 'geocoder_discrepancy'])
+no_coordinate_df = no_coordinate_df.drop(columns = ['price','nan', 'ward_centroid_distance', 'geocoder_discrepancy'])
+
+print("Saving datasets")
+has_coordinate_df.to_csv(os.path.join(cwd, "data", "has_coordinate_df.csv"), index = False)
+no_coordinate_df.to_csv(os.path.join(cwd, "data", "no_coordinate_df.csv"), index = False)
 print("Data saved")

@@ -1,12 +1,12 @@
 # Exploratory Data Analysis Summary
 
-Generated: 2025-10-27 12:02:59
+Generated: 2025-10-28 10:50:45
 
 ## Dataset Overview
 
-- **Shape**: 2,179 rows x 120 columns
-- **Memory Usage**: 2.15 MB
-- **Missing Values**: 4 columns with missing data
+- **Shape**: 2,179 rows x 85 columns
+- **Memory Usage**: 2.37 MB
+- **Missing Values**: 6 columns with missing data
 - **Duplicates**: 0 duplicate rows
 
 ## Target Variables
@@ -36,20 +36,6 @@ Generated: 2025-10-27 12:02:59
 - **Wards**: 50 unique wards
 
 - **Posted by**: 372 unique sources
-
-- **OSM features**: 9 proximity features
-    
-### OSM Proximity Features
-
-9 OpenStreetMap proximity features analyzed across multiple distance ranges (200m, 500m, 1000m).
-
-Key insights:
-
-- **Amenity density (1000m)**: Mean=69.1 amenities nearby
-
-- **Building density (1000m)**: Mean=739.2 buildings nearby
-
-- **Highway density (1000m)**: Mean=543.9 highway segments nearby
 
 
 ## Files Generated

@@ -25,15 +25,12 @@ Path("results").mkdir(exist_ok=True)
 # LOAD AND PREPARE DATA
 # ============================================================================
 
-print("[1/7] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f" Loaded {len(has_coordinate_df):,} samples")
+has_coordinate_df = has_coordinate_df.drop(columns = ['link', 'listing_id', 'vip_status', 'posted_time_ago', 'image_url'])
 
-# Create split
-print("\n[2/7] Creating train/test split...")
 df_test = has_coordinate_df.sample(500, random_state=42).copy()
 df_train = has_coordinate_df[~has_coordinate_df.index.isin(df_test.index)].copy()
-print(f" Train: {len(df_train):,} | Test: {len(df_test):,}")
+print(f"Data: {has_coordinate_df.shape} | Split: train {df_train.shape}, test {df_test.shape}")
 
 # Check number of unique wards
 n_wards = df_train['ward'].nunique()

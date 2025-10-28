@@ -1,9 +1,35 @@
 {
-  "depth": 7,
-  "iterations": 409,
-  "learning_rate": 0.14283417886438138,
-  "l2_leaf_reg": 1.038639231214547,
-  "random_strength": 0.3898716090880037,
-  "bagging_temperature": 0.43039809011733565,
-  "border_count": 195
+    "LGBM": {
+        "colsample_bytree": 0.6488152939379115,
+        "learning_rate": 0.08427653651669052,
+        "max_depth": 39,
+        "n_estimators": 405,
+        "num_leaves": 55,
+        "reg_alpha": 0.18223608778806233,
+        "reg_lambda": 0.7553614103176525
+    },
+    "RF": {
+        "max_depth": 13,
+        "max_features": 0.5,
+        "min_samples_leaf": 2,
+        "min_samples_split": 5,
+        "n_estimators": 800
+    },
+    "CatBoost": {
+        "depth": 5,
+        "iterations": 902,
+        "l2_leaf_reg": 9.422847745949985,
+        "learning_rate": 0.07746312000546485,
+        "rsm": 0.7580600944007257,
+        "subsample": 0.9706635463175177
+    },
+    "XGBoost": {
+        "colsample_bytree": 0.9754210836063001,
+        "gamma": 0.00038938292050716417,
+        "learning_rate": 0.15883173389368263,
+        "max_depth": 3,
+        "min_child_weight": 6,
+        "n_estimators": 452,
+        "subsample": 0.7727780074568463
+    }
 }

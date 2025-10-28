@@ -1,9 +1,3 @@
-#!/usr/bin/env python3
-"""
-Step 5: Stacking Meta-Model
-Train a meta-learner on top of base model predictions using out-of-fold predictions.
-"""
-
 import pandas as pd
 import numpy as np
 from catboost import CatBoostRegressor
@@ -26,7 +20,11 @@ Path("results").mkdir(exist_ok=True)
 
 print("\n[1/6] Loading data...")
 has_coordinate_df = pd.read_csv('data/has_coordinate_df_with_gdf_features.csv')
-print(f"Loaded {len(has_coordinate_df):,} samples")
+print(has_coordinate_df.shape)
+
+has_coordinate_df = has_coordinate_df.drop(columns = ['link', 'listing_id', 'vip_status', 'posted_time_ago', 'image_url'])
+
+print(has_coordinate_df.shape)
 
 # Create split
 print("\n[2/6] Creating train/test split...")
