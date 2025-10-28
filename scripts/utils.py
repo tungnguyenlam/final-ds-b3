@@ -9,7 +9,7 @@ N_ITER = 10
 N_JOBS_MODEL = -1
 N_JOBS_RANDSEARCH = 2
 CV_FOLDS = 4
-RANDOM_SEED = 42
+RANDOM_SEED = 100
 
 def calculate_metrics(y_true, y_predict):
     distances = [haversine(true, pred, unit=Unit.KILOMETERS) for true, pred in zip(y_true.to_numpy(), y_predict)]

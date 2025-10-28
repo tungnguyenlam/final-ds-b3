@@ -61,7 +61,7 @@ print("\n--- Training All Models ---")
 rf_model = RandomForestRegressor(random_state=RANDOM_SEED, n_jobs=N_JOBS_MODEL)
 lgbm_model = lgb.LGBMRegressor(random_state=RANDOM_SEED, n_jobs=N_JOBS_MODEL, force_col_wise=True)
 catboost_model = CatBoostRegressor(random_seed=RANDOM_SEED, verbose=0, cat_features=categorical_cols)
-xgboost_model = XGBRegressor(random_state=RANDOM_SEED, n_jobs=N_JOBS_MODEL)
+xgboost_model = XGBRegressor(random_state=RANDOM_SEED, n_jobs=N_JOBS_MODEL, eval_metric='mae')
 
 multi_output_rf = MultiOutputRegressor(estimator=rf_model)
 multi_output_lgbm = MultiOutputRegressor(estimator=lgbm_model)

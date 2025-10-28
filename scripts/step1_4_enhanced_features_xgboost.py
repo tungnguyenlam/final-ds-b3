@@ -59,10 +59,9 @@ print(f"XGBoost features after OHE: {len(X_train_xgb.columns)}")
 print("\nTraining XGBoost model...")
 # Instantiate the XGBoost regressor
 xgb_model = xgb.XGBRegressor(
-    objective='reg:squarederror',
     random_state=RANDOM_SEED,
     n_jobs=N_JOBS_MODEL, # Use all available cores
-    eval_metric='rmse'
+    eval_metric='mae'
 )
 
 # Wrap it with MultiOutputRegressor for multi-target regression

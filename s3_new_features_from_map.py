@@ -61,7 +61,7 @@ def process_tag_parallel(df, tag, coord_cols):
         # Collect results
         for future in as_completed(futures):
             results, tag_result, distance = future.result()
-            new_feature = tag + "_" + str(distance)
+            new_feature = "number_of_" + tag + "_in_" + str(distance) + "m"
             
             # Store results
             for idx, count in results:
