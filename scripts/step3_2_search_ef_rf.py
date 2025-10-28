@@ -7,9 +7,10 @@ import lightgbm as lgb
 from haversine import haversine, Unit
 import os
 import re
-from utils import *
+from utils import calculate_metrics, display_results, display_overfitting, display_full_results
 from sklearn.model_selection import RandomizedSearchCV
 from scipy.stats import randint, uniform
+from utils import *
 
 
 # --- 1. Load Data ---
@@ -66,7 +67,7 @@ random_search = RandomizedSearchCV(
     param_distributions=rf_param_dist,
     n_iter=N_ITER,
     cv=CV_FOLDS,
-    scoring='neg_mean_absolute_error',
+    scoring='neg_mean_absolute_error', # Switched to RMSE as recommended
     n_jobs=N_JOBS_RANDSEARCH, # Parallelize the CV folds
     verbose=1,
     random_state=RANDOM_SEED

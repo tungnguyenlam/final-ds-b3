@@ -3,10 +3,11 @@ import numpy as np
 from catboost import CatBoostRegressor
 from sklearn.multioutput import MultiOutputRegressor
 import os
-from utils import *
+from utils import display_full_results
 from utils_prep import preprocess_for_catboost
 from sklearn.model_selection import RandomizedSearchCV
 from scipy.stats import randint, uniform
+from utils import *
 
 # --- 1. Load Data ---
 cwd = os.getcwd()

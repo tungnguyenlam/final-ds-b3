@@ -5,9 +5,10 @@ from sklearn.multioutput import MultiOutputRegressor
 from haversine import haversine, Unit
 import os
 import re
-from utils import *
+from utils import display_full_results
 from sklearn.model_selection import RandomizedSearchCV
 from scipy.stats import randint, uniform
+from utils import *
 
 # --- 1. Load Data ---
 cwd = os.getcwd()
@@ -49,7 +50,7 @@ lgbm_param_dist = {
 }
 
 # The base model to be tuned
-lgbm_model = lgb.LGBMRegressor(random_state=RANDOM_SEED, n_jobs=N_JOBS_MODEL) # n_jobs=1 inside wrapper to avoid over-subscription
+lgbm_model = lgb.LGBMRegressor(random_state=RANDOM_SEED, n_jobs=N_JOBS_MODEL, verbose = 0) # n_jobs=1 inside wrapper to avoid over-subscription
 
 # The estimator for RandomizedSearchCV is the MultiOutputRegressor
 multi_output_model_to_tune = MultiOutputRegressor(estimator=lgbm_model)

@@ -80,17 +80,17 @@ models_to_tune = {
     "LGBM": (MultiOutputRegressor(lgb.LGBMRegressor(random_state=RANDOM_SEED, n_jobs=-1)), lgbm_param_dist, X_train_lgbm),
     "RF": (MultiOutputRegressor(RandomForestRegressor(random_state=RANDOM_SEED, n_jobs=-1)), rf_param_dist, X_train_rf),
     "CatBoost": (MultiOutputRegressor(CatBoostRegressor(random_seed=RANDOM_SEED, verbose=0, cat_features=categorical_cols)), catboost_param_dist, X_train_cat),
-    "XGBoost": (MultiOutputRegressor(xgb.XGBRegressor(random_state=RANDOM_SEED, n_jobs=-1, eval_metric='mae')), xgb_param_dist, X_train_xgb)
+    "XGBoost": (MultiOutputRegressor(xgb.XGBRegressor(objective='reg:squarederror', random_state=RANDOM_SEED, n_jobs=-1, eval_metric='rmse')), xgb_param_dist, X_train_xgb)
 }
 
 best_estimators = {}
 all_best_params = {}
 
 for name, (model, params, X_train_data) in models_to_tune.items():
-    print(f"\n--- Tuning {name} ---")
+    print(f" Tuning {name} ")
     search = RandomizedSearchCV(
         estimator=model, param_distributions=params, n_iter=N_ITER, cv=CV_FOLDS,
-        scoring='neg_mean_absolute_error', n_jobs=-1, verbose=1, random_state=42
+        scoring='neg_mean_absolute_error', n_jobs=2, verbose=1, random_state=42
     )
     search.fit(X_train_data, y_train)
     best_estimators[name] = search.best_estimator_
